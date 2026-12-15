@@ -331,6 +331,65 @@ function linkWhatsConfirmacao(reserva: {
   return `https://wa.me/${WHATSAPP_ELISBELLA}?text=${encodeURIComponent(texto)}`
 }
 
+// Seletor de dias compartilhado pelo agendamento e pelo remarcar.
+// Dia sem nenhum horário livre para a duração escolhida fica acinzentado,
+// translúcido e desabilitado, para a cliente bater o olho e ir direto nos
+// dias que ainda têm vaga. São só 14 dias, então calcular todos de uma vez
+// (memoizado) é leve e não trava a tela.
+function SeletorDias({
+  dias,
+  dia,
+  duracaoMin,
+  config,
+  ocupados,
+  aoEscolher,
+}: {
+  dias: Date[]
+  dia: Date | null
+  duracaoMin: number
+  config: Config
+  ocupados: Ocupado[]
+  aoEscolher: (d: Date) => void
+}) {
+  const temHorario = useMemo(() => {
+    const mapa = new Map<number, boolean>()
+    for (const d of dias) {
+      mapa.set(d.getTime(), horariosLivres(d, duracaoMin, config, ocupados).length > 0)
+    }
+    return mapa
+  }, [dias, duracaoMin, config, ocupados])
+
+  return (
+    <div className="grade-dias">
+      {dias.map((d) => {
+        const disponivel = temHorario.get(d.getTime()) ?? false
+        return (
+          <button
+            key={d.toISOString()}
+            type="button"
+            className={
+              disponivel
+                ? dia?.getTime() === d.getTime()
+                  ? 'dia selecionado'
+                  : 'dia'
+                : 'dia dia-sem-horarios'
+            }
+            disabled={!disponivel}
+            title={disponivel ? undefined : 'Sem horários livres neste dia'}
+            aria-label={
+              disponivel ? formatarDia(d) : `${formatarDia(d)} — sem horários livres`
+            }
+            onClick={() => aoEscolher(d)}
+          >
+            <span>{formatarDia(d)}</span>
+            {!disponivel && <span className="dia-aviso">sem horários</span>}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 function Agendar({
   servicos,
   config,
@@ -362,6 +421,19 @@ function Agendar({
     () => (servico && dia ? horariosLivres(dia, servico.duracao_min, config, ocupados) : []),
     [servico, dia, config, ocupados],
   )
+
+
+  // Dia escolhido que ficou sem horários livres: limpa dia e hora.
+  useEffect(() => {
+    if (
+      servico &&
+      dia &&
+      horariosLivres(dia, servico.duracao_min, config, ocupados).length === 0
+    ) {
+      setDia(null)
+      setHora(null)
+    }
+  }, [servico, dia, config, ocupados])
 
   // Depois que a reserva é salva, leva a cliente pro WhatsApp da Elisangela
   // com a mensagem pronta. Se ela voltar, cai nesta tela de confirmação
@@ -480,20 +552,17 @@ function Agendar({
       {servico && (
         <section className="cartao">
           <h2 className="titulo-passo"><Lotus className="lotus-titulo" /> 2. Escolha o dia</h2>
-          <div className="grade-dias">
-            {dias.map((d) => (
-              <button
-                key={d.toISOString()}
-                className={dia?.getTime() === d.getTime() ? 'dia selecionado' : 'dia'}
-                onClick={() => {
-                  setDia(d)
-                  setHora(null)
-                }}
-              >
-                {formatarDia(d)}
-              </button>
-            ))}
-          </div>
+          <SeletorDias
+            dias={dias}
+            dia={dia}
+            duracaoMin={servico.duracao_min}
+            config={config}
+            ocupados={ocupados}
+            aoEscolher={(d) => {
+              setDia(d)
+              setHora(null)
+            }}
+          />
         </section>
       )}
 
@@ -803,20 +872,17 @@ function PaginaAgendamento({
             <h2 className="titulo-passo">
               <Lotus className="lotus-titulo" /> Escolha o novo dia
             </h2>
-            <div className="grade-dias">
-              {dias.map((d) => (
-                <button
-                  key={d.toISOString()}
-                  className={dia?.getTime() === d.getTime() ? 'dia selecionado' : 'dia'}
-                  onClick={() => {
-                    setDia(d)
-                    setHora(null)
-                  }}
-                >
-                  {formatarDia(d)}
-                </button>
-              ))}
-            </div>
+            <SeletorDias
+              dias={dias}
+              dia={dia}
+              duracaoMin={dados.duracao_min}
+              config={config}
+              ocupados={ocupadosSemProprio}
+              aoEscolher={(d) => {
+                setDia(d)
+                setHora(null)
+              }}
+            />
           </section>
           {dia && (
             <section className="cartao">
