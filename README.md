@@ -46,11 +46,14 @@ Preço vazio aparece como **“consultar”** até ela definir os preços.
 2. Clique em **Add user** → **Create new user**.
 3. Coloque o email dela e uma senha, e marque **Auto Confirm User**.
 4. Clique em **Create user**. Pronto: ela entra no site com esse email e senha.
+5. **Feche o cadastro público** (não pule este passo): em
+   **Authentication** → **Providers** → **Email**, desabilite
+   **“Allow new users to sign up”** e salve. Assim ninguém de fora
+   consegue criar conta sozinho e só o usuário dela existe.
 
-> Importante: qualquer usuário criado assim tem acesso total à agenda.
-> Crie só o usuário dela. Se um dia quiser fechar o cadastro público,
-> em **Authentication** → **Providers** → **Email**, desligue
-> “Allow new users to sign up”.
+> Importante: qualquer usuário logado tem acesso total à agenda.
+> Crie só o usuário dela e mantenha o cadastro público fechado
+> (passo 5 acima).
 
 ## Passo 4 — Pegar a URL e a chave do projeto
 

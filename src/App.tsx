@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { supabase, modoDemo } from './lib/supabase'
 import {
   CONFIG_PADRAO,
@@ -20,6 +20,7 @@ import {
 } from './lib/horarios'
 
 const WHATSAPP_ELISBELLA = '5511960706488'
+const WHATSAPP_EXIBICAO = '(11) 96070-6488'
 const ENDERECO = 'R. Afonso Vidal, 272 - Vila Andrade, São Paulo - SP'
 
 export default function App() {
@@ -28,6 +29,13 @@ export default function App() {
   const [ocupados, setOcupados] = useState<Ocupado[]>([])
   const [carregando, setCarregando] = useState(!modoDemo)
   const [mostrarAdmin, setMostrarAdmin] = useState(false)
+  const adminRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (mostrarAdmin) {
+      adminRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }
+  }, [mostrarAdmin])
 
   const carregar = useCallback(async () => {
     if (!supabase) return
@@ -64,10 +72,6 @@ export default function App() {
         <p className="topo-texto">
           Escolha o serviço, o dia e o horário livre. A confirmação chega no WhatsApp da Elisangela.
         </p>
-        <p className="topo-endereco">📍 {ENDERECO}</p>
-        <p className="topo-horarios">
-          Seg a qui 9h–20h · Sex até o pôr do sol · Sáb depois do pôr do sol · Dom 10h–20h
-        </p>
       </header>
 
       {modoDemo && (
@@ -83,22 +87,37 @@ export default function App() {
         <Agendar servicos={servicos} config={config} ocupados={ocupados} aoAgendar={carregar} />
       )}
 
+      {mostrarAdmin && (
+        <div ref={adminRef} className="admin-secao" id="area-elisangela">
+          <Admin
+            servicos={servicos}
+            config={config}
+            aoFechar={() => setMostrarAdmin(false)}
+            aoMudar={() => {
+              void carregar()
+            }}
+          />
+        </div>
+      )}
+
       <footer className="rodape">
-        <p>Elisbella · {ENDERECO}</p>
+        <p className="rodape-marca">Elisbella</p>
+        <p>📍 {ENDERECO}</p>
+        <p className="rodape-horarios">
+          Seg a qui 9h–20h · Sex até o pôr do sol · Sáb depois do pôr do sol · Dom 10h–20h
+        </p>
+        <a
+          className="rodape-whats"
+          href={`https://wa.me/${WHATSAPP_ELISBELLA}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          WhatsApp {WHATSAPP_EXIBICAO}
+        </a>
         <button className="link-discreto" onClick={() => setMostrarAdmin((v) => !v)}>
-          Área da Elisangela
+          {mostrarAdmin ? 'Fechar área da Elisangela' : 'Área da Elisangela'}
         </button>
       </footer>
-
-      {mostrarAdmin && (
-        <Admin
-          servicos={servicos}
-          config={config}
-          aoMudar={() => {
-            void carregar()
-          }}
-        />
-      )}
     </div>
   )
 }
@@ -298,15 +317,18 @@ function Admin({
   servicos,
   config,
   aoMudar,
+  aoFechar,
 }: {
   servicos: Servico[]
   config: Config
   aoMudar: () => void
+  aoFechar: () => void
 }) {
   const [logada, setLogada] = useState(false)
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
+  const [entrando, setEntrando] = useState(false)
   const [agenda, setAgenda] = useState<Agendamento[]>([])
   const [bloqueios, setBloqueios] = useState<Bloqueio[]>([])
   const [todosServicos, setTodosServicos] = useState<Servico[]>(servicos)
@@ -343,17 +365,39 @@ function Admin({
 
   if (modoDemo || !supabase) {
     return (
-      <section className="cartao">
-        <h2>Área da Elisangela</h2>
+      <section className="cartao admin">
+        <div className="admin-topo">
+          <h2>Área da Elisangela</h2>
+          <button className="link-discreto" onClick={aoFechar}>
+            Fechar
+          </button>
+        </div>
         <p>Conecte o Supabase (veja o README) para ativar o login e a agenda.</p>
       </section>
     )
   }
 
   async function entrar() {
-    const { error } = await supabase!.auth.signInWithPassword({ email, password: senha })
+    if (!email.trim() || !senha) {
+      setErro('Preencha o email e a senha para entrar.')
+      return
+    }
+    setEntrando(true)
+    setErro('')
+    const { error } = await supabase!.auth.signInWithPassword({
+      email: email.trim(),
+      password: senha,
+    })
+    setEntrando(false)
     if (error) {
-      setErro('Email ou senha incorretos.')
+      const msg = error.message.toLowerCase()
+      setErro(
+        msg.includes('invalid login credentials')
+          ? 'Email ou senha incorretos. Confira se digitou certinho e tente de novo. Se ainda não tiver login, peça para criar o seu no Supabase (passo 3 do README).'
+          : msg.includes('email not confirmed')
+            ? 'Esse email ainda não foi confirmado no Supabase. Peça para marcar "Auto Confirm User" ao criar o login (passo 3 do README).'
+            : 'Não consegui entrar agora. Confira sua internet e tente de novo.',
+      )
       return
     }
     setErro('')
@@ -363,19 +407,39 @@ function Admin({
 
   if (!logada) {
     return (
-      <section className="cartao">
-        <h2>Área da Elisangela</h2>
+      <section className="cartao admin">
+        <div className="admin-topo">
+          <h2>Área da Elisangela</h2>
+          <button className="link-discreto" onClick={aoFechar}>
+            Fechar
+          </button>
+        </div>
+        <p className="dica">Entre com o email e a senha criados no Supabase para ver a agenda.</p>
         <label>
           Email
-          <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" />
+          <input
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            type="email"
+            autoComplete="email"
+            placeholder="seu@email.com"
+          />
         </label>
         <label>
           Senha
-          <input value={senha} onChange={(e) => setSenha(e.target.value)} type="password" />
+          <input
+            value={senha}
+            onChange={(e) => setSenha(e.target.value)}
+            type="password"
+            autoComplete="current-password"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') void entrar()
+            }}
+          />
         </label>
         {erro && <p className="erro">{erro}</p>}
-        <button className="botao" onClick={entrar}>
-          Entrar
+        <button className="botao" onClick={entrar} disabled={entrando}>
+          {entrando ? 'Entrando…' : 'Entrar'}
         </button>
       </section>
     )
@@ -433,16 +497,21 @@ function Admin({
   return (
     <section className="cartao admin">
       <div className="admin-topo">
-        <h2>Agenda</h2>
-        <button
-          className="link-discreto"
-          onClick={async () => {
-            await supabase!.auth.signOut()
-            setLogada(false)
-          }}
-        >
-          Sair
-        </button>
+        <h2>Agenda da Elisangela</h2>
+        <span>
+          <button
+            className="link-discreto"
+            onClick={async () => {
+              await supabase!.auth.signOut()
+              setLogada(false)
+            }}
+          >
+            Sair
+          </button>
+          <button className="link-discreto" onClick={aoFechar}>
+            Fechar
+          </button>
+        </span>
       </div>
 
       {agenda.filter((a) => a.status === 'confirmado').length === 0 && (
