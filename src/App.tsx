@@ -113,9 +113,14 @@ export default function App() {
     if (paginaAdmin) window.scrollTo({ top: 0 })
   }, [paginaAdmin])
 
-  const carregar = useCallback(async () => {
+  // `silencioso`: recarrega os dados sem mostrar "Carregando horários…".
+  // Isso é essencial depois de uma reserva (e nas ações do admin): mostrar o
+  // carregando troca o <Agendar> pelo texto e DESMONTA o componente, apagando
+  // todo o estado dele — inclusive a tela "Agendamento feito!" e o timer do
+  // redirecionamento pro WhatsApp. Só a carga inicial mostra o carregando.
+  const carregar = useCallback(async (silencioso = false) => {
     if (!supabase) return
-    setCarregando(true)
+    if (!silencioso) setCarregando(true)
     const inicio = new Date()
     inicio.setHours(0, 0, 0, 0)
     const fim = new Date(inicio)
@@ -133,7 +138,7 @@ export default function App() {
     if (s.data) setServicos(s.data as Servico[])
     if (c.data) setConfig(c.data as Config)
     if (o.data) setOcupados(o.data as Ocupado[])
-    setCarregando(false)
+    if (!silencioso) setCarregando(false)
   }, [])
 
   useEffect(() => {
@@ -159,7 +164,7 @@ export default function App() {
           config={config}
           aoFechar={() => setPaginaAdmin(false)}
           aoMudar={() => {
-            void carregar()
+            void carregar(true)
           }}
         />
       </div>
@@ -194,7 +199,12 @@ export default function App() {
       {carregando ? (
         <p className="centro">Carregando horários…</p>
       ) : (
-        <Agendar servicos={servicos} config={config} ocupados={ocupados} aoAgendar={carregar} />
+        <Agendar
+          servicos={servicos}
+          config={config}
+          ocupados={ocupados}
+          aoAgendar={() => carregar(true)}
+        />
       )}
 
       <footer className="rodape">
@@ -328,7 +338,9 @@ function Agendar({
     }
     setEnviando(false)
     setConfirmado({ servico, inicio: hora, fim, nome: nome.trim() })
-    await aoAgendar()
+    // Recarrega os horários ocupados em segundo plano, sem segurar nem
+    // desmontar a tela de confirmação (o redirecionamento roda no useEffect).
+    void aoAgendar()
   }
 
   if (confirmado) {
@@ -350,6 +362,9 @@ function Agendar({
             setServico(null)
             setDia(null)
             setHora(null)
+            setNome('')
+            setWhatsapp('')
+            setErro('')
           }}
         >
           Fazer outro agendamento
