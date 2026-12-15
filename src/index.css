@@ -551,8 +551,14 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
 }
 .novo-servico-campos label { margin: 0; }
 .novo-servico-ativo { padding-bottom: 12px; }
-.admin-cartao .erro { color: #ffc9d6; }
-.aviso { color: #f8cdd9; font-weight: 700; }
+.admin-pagina .erro { color: #8c1d2f; }
+/* Na área dela (fundo vinho) o aviso precisa de fundo escuro para ler. */
+.admin-pagina .aviso {
+  color: #f8cdd9;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(244, 157, 184, 0.45);
+  font-weight: 700;
+}
 
 /* ------------------------------------------------------------------- rodapé */
 

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { supabase, modoDemo } from './lib/supabase'
 import {
   CONFIG_PADRAO,
@@ -10,12 +10,15 @@ import {
   type Servico,
 } from './lib/tipos'
 import {
+  FUSO,
+  dataSaoPaulo,
   formatarDataHora,
   formatarDia,
   formatarDuracao,
   formatarHora,
   formatarPreco,
   horariosLivres,
+  instanteDeLocalSaoPaulo,
   proximosDias,
 } from './lib/horarios'
 
@@ -173,6 +176,7 @@ export default function App() {
   const [config, setConfig] = useState<Config>(CONFIG_PADRAO)
   const [ocupados, setOcupados] = useState<Ocupado[]>([])
   const [carregando, setCarregando] = useState(!modoDemo)
+  const [erroCarga, setErroCarga] = useState(false)
   const [paginaAdmin, setPaginaAdmin] = useState(false)
   // Link secreto da cliente: /?agendamento=<token>
   const [tokenCliente] = useState(
@@ -202,9 +206,19 @@ export default function App() {
       supabase
         .from('horarios_ocupados')
         .select('inicio, fim')
-        .gte('inicio', inicio.toISOString())
-        .lt('inicio', fim.toISOString()),
+        // Sobreposição com a janela (não só início dentro dela): uma folga
+        // que começou ontem e vai até amanhã também precisa bloquear.
+        .lt('inicio', fim.toISOString())
+        .gt('fim', inicio.toISOString()),
     ])
+    if (s.error || c.error || o.error) {
+      // Sem fingir que está tudo bem com dados de exemplo: avisa e não
+      // deixa reservar com serviço fictício.
+      setErroCarga(true)
+      if (s.error) setServicos([])
+    } else {
+      setErroCarga(false)
+    }
     if (s.data) setServicos(s.data as Servico[])
     if (c.data) setConfig(c.data as Config)
     if (o.data) setOcupados(o.data as Ocupado[])
@@ -266,6 +280,13 @@ export default function App() {
         </p>
       )}
 
+      {erroCarga && !carregando && (
+        <p className="aviso">
+          Não consegui carregar os horários agora. Confira sua internet e atualize a página —
+          ou chame a Elisangela no WhatsApp.
+        </p>
+      )}
+
       {carregando ? (
         <p className="centro">Carregando horários…</p>
       ) : tokenCliente ? (
@@ -315,7 +336,25 @@ export default function App() {
 // ---------------------------------------------------------------- agendamento
 
 function formatarHoraMensagem(d: Date): string {
-  return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`
+  const partes = new Intl.DateTimeFormat('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: FUSO,
+  }).format(d)
+  const [h, m] = partes.split(':')
+  return `${h}h${m}`
+}
+
+// Normaliza WhatsApp brasileiro: tira zeros à esquerda e põe o 55.
+// Devolve null se não parecer um número válido (10/11 dígitos, ou 12/13 com 55).
+function normalizarWhatsapp(bruto: string): string | null {
+  let digitos = bruto.replace(/\D/g, '').replace(/^0+/, '')
+  if (digitos.length === 10 || digitos.length === 11) digitos = `55${digitos}`
+  if ((digitos.length === 12 || digitos.length === 13) && digitos.startsWith('55')) {
+    return digitos
+  }
+  return null
 }
 
 // Mensagem pronta que a cliente envia pra Elisangela ao concluir a reserva.
@@ -326,10 +365,11 @@ function linkWhatsConfirmacao(reserva: {
   nome: string
   token?: string
 }): string {
-  const diaSemana = reserva.inicio.toLocaleDateString('pt-BR', { weekday: 'long' })
+  const diaSemana = reserva.inicio.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: FUSO })
   const diaMes = reserva.inicio.toLocaleDateString('pt-BR', {
     day: '2-digit',
     month: '2-digit',
+    timeZone: FUSO,
   })
   const texto = [
     'Oi, Elisangela! Acabei de agendar pelo site:',
@@ -425,6 +465,7 @@ function Agendar({
   const [whatsapp, setWhatsapp] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
+  const enviandoRef = useRef(false)
   const [confirmado, setConfirmado] = useState<{
     servico: Servico
     inicio: Date
@@ -465,11 +506,15 @@ function Agendar({
   }, [confirmado])
 
   async function confirmar() {
-    if (enviando || confirmado) return
-    if (!servico || !hora || !nome.trim() || whatsapp.replace(/\D/g, '').length < 10) {
-      setErro('Preencha seu nome e um WhatsApp válido para confirmar.')
+    // Trava por ref (não só pelo estado): dois toques rápidos no mesmo
+    // instante não podem disparar duas reservas.
+    if (enviandoRef.current || confirmado) return
+    const whatsappNormalizado = normalizarWhatsapp(whatsapp)
+    if (!servico || !hora || nome.trim().length < 2 || !whatsappNormalizado) {
+      setErro('Preencha seu nome e um WhatsApp válido com DDD para confirmar.')
       return
     }
+    enviandoRef.current = true
     setEnviando(true)
     setErro('')
     const fim = new Date(hora.getTime() + servico.duracao_min * 60000)
@@ -481,22 +526,26 @@ function Agendar({
       const { data, error } = await supabase.rpc('criar_agendamento', {
         p_servico_id: servico.id,
         p_nome: nome.trim(),
-        p_whatsapp: whatsapp.trim(),
+        p_whatsapp: whatsappNormalizado,
         p_inicio: hora.toISOString(),
         p_fim: fim.toISOString(),
       })
       if (error) {
+        enviandoRef.current = false
         setEnviando(false)
         setErro(
           error.message.includes('sem_conflito') || error.code === '23P01'
             ? 'Esse horário acabou de ser ocupado. Escolha outro, por favor.'
-            : 'Não consegui salvar o agendamento. Tente de novo ou chame no WhatsApp.',
+            : error.message.includes('horario_invalido')
+              ? 'Esse horário não está mais disponível. Escolha outro, por favor.'
+              : 'Não consegui salvar o agendamento. Tente de novo ou chame no WhatsApp.',
         )
         await aoAgendar()
         return
       }
       token = (data as { token?: string }[] | null)?.[0]?.token
     }
+    enviandoRef.current = false
     setEnviando(false)
     setConfirmado({ servico, inicio: hora, fim, nome: nome.trim(), token })
     // Recarrega os horários ocupados em segundo plano, sem segurar nem
@@ -545,6 +594,9 @@ function Agendar({
       <section className="cartao">
         <CabecalhoPasso titulo="1. Escolha o serviço" subtitulo="Selecione o serviço que você quer fazer." />
         <div className="lista-servicos">
+          {servicos.length === 0 && (
+            <p>Nenhum serviço disponível no momento. Chame a Elisangela no WhatsApp.</p>
+          )}
           {servicos.map((s) => (
             <button
               key={s.id}
@@ -936,33 +988,25 @@ type AbaAdmin = 'agenda' | 'folgas' | 'servicos' | 'ajustes'
 
 function formatarHoraCurta(iso: string): string {
   const d = new Date(iso)
-  const h = d.getHours()
-  const m = d.getMinutes()
-  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`
+  const partes = new Intl.DateTimeFormat('pt-BR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: FUSO,
+  }).format(d)
+  const [h, m] = partes.split(':')
+  return m === '00' ? `${Number(h)}h` : `${Number(h)}h${m}`
 }
 
 function formatarDiaLongo(iso: string): string {
   const d = new Date(iso)
-  const semana = d.toLocaleDateString('pt-BR', { weekday: 'long' })
-  const resto = d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
+  const semana = d.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: FUSO })
+  const resto = d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: FUSO })
   return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${resto}`
 }
 
 function linkWhatsCliente(whatsapp: string): string {
-  const digitos = whatsapp.replace(/\D/g, '')
-  const numero = digitos.length <= 11 ? `55${digitos}` : digitos
-  return `https://wa.me/${numero}`
-}
-
-// Data (AAAA-MM-DD) no fuso de São Paulo, para achar quem é "amanhã"
-// mesmo se o aparelho da Elisangela estiver em outro fuso.
-function dataSaoPaulo(d: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Sao_Paulo',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  }).format(d)
+  return `https://wa.me/${normalizarWhatsapp(whatsapp) ?? whatsapp.replace(/\D/g, '')}`
 }
 
 function amanhaSaoPaulo(): string {
@@ -973,8 +1017,8 @@ function amanhaSaoPaulo(): string {
 
 function linkLembrete(a: Agendamento, servicoNome: string): string {
   const inicio = new Date(a.inicio)
-  const diaSemana = inicio.toLocaleDateString('pt-BR', { weekday: 'long' })
-  const diaMes = inicio.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  const diaSemana = inicio.toLocaleDateString('pt-BR', { weekday: 'long', timeZone: FUSO })
+  const diaMes = inicio.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: FUSO })
   const quando =
     dataSaoPaulo(inicio) === amanhaSaoPaulo()
       ? `amanhã (${diaSemana}, ${diaMes})`
@@ -1023,6 +1067,8 @@ function Admin({
   const [confirmandoExcluirId, setConfirmandoExcluirId] = useState('')
   const [confirmandoRemoverFolgaId, setConfirmandoRemoverFolgaId] = useState('')
   const [linkParaCopiar, setLinkParaCopiar] = useState<{ id: string; url: string } | null>(null)
+  const [avisoAdmin, setAvisoAdmin] = useState('')
+  const [erroAdmin, setErroAdmin] = useState('')
 
   const carregarAdmin = useCallback(async () => {
     if (!supabase) return
@@ -1030,7 +1076,8 @@ function Admin({
       supabase
         .from('agendamentos')
         .select('*')
-        .gte('inicio', new Date().toISOString())
+        // Inclui o agendamento que está acontecendo agora (fim no futuro).
+        .gt('fim', new Date().toISOString())
         .order('inicio'),
       supabase.from('bloqueios').select('*').order('inicio'),
       supabase.from('servicos').select('*').order('ordem'),
@@ -1048,6 +1095,12 @@ function Admin({
       setLogada(Boolean(data.session))
       if (data.session) void carregarAdmin()
     })
+    // Se a sessão expirar ou sair em outra aba, volta pra tela de login
+    // em vez de deixar ações falhando em silêncio.
+    const { data: ouvinte } = supabase.auth.onAuthStateChange((_evento, sessao) => {
+      setLogada(Boolean(sessao))
+    })
+    return () => ouvinte.subscription.unsubscribe()
   }, [carregarAdmin])
 
   const cabecalho = (
@@ -1156,19 +1209,43 @@ function Admin({
     todosServicos.find((s) => s.id === id)?.nome ?? 'Serviço'
 
   async function cancelar(id: string) {
-    await supabase!.from('agendamentos').update({ status: 'cancelado' }).eq('id', id)
+    const { error } = await supabase!
+      .from('agendamentos')
+      .update({ status: 'cancelado' })
+      .eq('id', id)
+    if (error) {
+      setErroAdmin('Não consegui cancelar agora. Confira sua internet e tente de novo.')
+      return
+    }
+    setErroAdmin('')
     setConfirmandoCancelarId('')
     await carregarAdmin()
     aoMudar()
   }
 
   async function adicionarFolga() {
-    if (!folgaInicio || !folgaFim) return
-    await supabase!.from('bloqueios').insert({
-      inicio: new Date(folgaInicio).toISOString(),
-      fim: new Date(folgaFim).toISOString(),
-      motivo: folgaMotivo || null,
+    // Os campos são hora de parede de São Paulo, mesmo em outro fuso.
+    const inicio = instanteDeLocalSaoPaulo(folgaInicio)
+    const fim = instanteDeLocalSaoPaulo(folgaFim)
+    if (!inicio || !fim) {
+      setErroAdmin('Preencha quando a folga começa e quando termina.')
+      return
+    }
+    if (fim <= inicio) {
+      setErroAdmin('O fim da folga precisa ser depois do começo.')
+      return
+    }
+    const { error } = await supabase!.from('bloqueios').insert({
+      inicio: inicio.toISOString(),
+      fim: fim.toISOString(),
+      motivo: folgaMotivo.trim() || null,
     })
+    if (error) {
+      setErroAdmin('Não consegui bloquear esse período. Confira sua internet e tente de novo.')
+      return
+    }
+    setErroAdmin('')
+    setAvisoAdmin('Período bloqueado. Ele já não aparece como livre no site.')
     setFolgaInicio('')
     setFolgaFim('')
     setFolgaMotivo('')
@@ -1177,17 +1254,41 @@ function Admin({
   }
 
   async function removerFolga(id: string) {
-    await supabase!.from('bloqueios').delete().eq('id', id)
+    const { error } = await supabase!.from('bloqueios').delete().eq('id', id)
+    if (error) {
+      setErroAdmin('Não consegui remover o bloqueio. Confira sua internet e tente de novo.')
+      return
+    }
+    setErroAdmin('')
     setConfirmandoRemoverFolgaId('')
     await carregarAdmin()
     aoMudar()
   }
 
   async function salvarServico(s: Servico) {
-    await supabase!
+    setAvisoServico('')
+    if (!Number.isFinite(s.duracao_min) || s.duracao_min <= 0 || s.duracao_min > 480) {
+      setErroServico(`A duração de “${s.nome}” precisa ser entre 1 e 480 minutos.`)
+      return
+    }
+    if (s.preco !== null && (!Number.isFinite(s.preco) || s.preco < 0)) {
+      setErroServico(`O preço de “${s.nome}” não pode ser negativo. Deixe vazio para “consultar”.`)
+      return
+    }
+    const { error } = await supabase!
       .from('servicos')
-      .update({ preco: s.preco, duracao_min: s.duracao_min, ativo: s.ativo })
+      .update({
+        preco: s.preco === null ? null : Math.round(s.preco * 100) / 100,
+        duracao_min: Math.round(s.duracao_min),
+        ativo: s.ativo,
+      })
       .eq('id', s.id)
+    if (error) {
+      setErroServico('Não consegui salvar. Confira sua internet e tente de novo.')
+      return
+    }
+    setErroServico('')
+    setAvisoServico(`“${s.nome}” salvo.`)
     aoMudar()
   }
 
@@ -1267,7 +1368,26 @@ function Admin({
   }
 
   async function salvarConfig() {
-    await supabase!
+    const paraMin = (h: string) => {
+      const [hh, mm] = h.slice(0, 5).split(':').map(Number)
+      return hh * 60 + mm
+    }
+    const sol = paraMin(cfg.por_do_sol)
+    const almocoIni = paraMin(cfg.almoco_inicio)
+    const almocoFim = paraMin(cfg.almoco_fim)
+    if (![sol, almocoIni, almocoFim].every(Number.isFinite)) {
+      setErroAdmin('Preencha todos os horários antes de salvar.')
+      return
+    }
+    if (sol <= 9 * 60 || sol >= 20 * 60) {
+      setErroAdmin('O pôr do sol precisa ficar entre 9h e 20h, senão sexta ou sábado ficam sem atendimento.')
+      return
+    }
+    if (almocoFim <= almocoIni) {
+      setErroAdmin('O almoço precisa terminar depois de começar.')
+      return
+    }
+    const { error } = await supabase!
       .from('config')
       .update({
         por_do_sol: cfg.por_do_sol,
@@ -1275,6 +1395,12 @@ function Admin({
         almoco_fim: cfg.almoco_fim,
       })
       .eq('id', 1)
+    if (error) {
+      setErroAdmin('Não consegui salvar os horários. Confira sua internet e tente de novo.')
+      return
+    }
+    setErroAdmin('')
+    setAvisoAdmin('Horários salvos. O site já está usando os novos horários.')
     aoMudar()
   }
 
@@ -1301,8 +1427,7 @@ function Admin({
   }
   const porDia: { dia: string; itens: Agendamento[] }[] = []
   for (const a of confirmados) {
-    const d = new Date(a.inicio)
-    const chave = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+    const chave = dataSaoPaulo(new Date(a.inicio))
     const grupo = porDia.find((g) => g.dia === chave)
     if (grupo) grupo.itens.push(a)
     else porDia.push({ dia: chave, itens: [a] })
@@ -1331,6 +1456,9 @@ function Admin({
           </button>
         ))}
       </nav>
+
+      {erroAdmin && <p className="erro">{erroAdmin}</p>}
+      {avisoAdmin && <p className="aviso">{avisoAdmin}</p>}
 
       {aba === 'agenda' && (
         <section>
@@ -1518,6 +1646,8 @@ function Admin({
         <section className="admin-cartao">
           <h3 className="admin-secao-titulo">Serviços, preços e durações</h3>
           <p className="dica">Preço vazio aparece como “consultar”. Duração em minutos.</p>
+          {erroServico && <p className="erro">{erroServico}</p>}
+          {avisoServico && <p className="aviso">{avisoServico}</p>}
           {todosServicos.map((s, i) => (
             <div key={s.id}>
             <div className="linha-servico-admin">
@@ -1626,8 +1756,6 @@ function Admin({
                 ativo
               </label>
             </div>
-            {erroServico && <p className="erro">{erroServico}</p>}
-            {avisoServico && <p className="aviso">{avisoServico}</p>}
             <button
               className="botao botao-rosa"
               onClick={adicionarServico}
