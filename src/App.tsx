@@ -381,8 +381,11 @@ function SeletorDias({
             }
             onClick={() => aoEscolher(d)}
           >
-            <span>{formatarDia(d)}</span>
-            {!disponivel && <span className="dia-aviso">sem horários</span>}
+            <IconeCalendario className="icone-dia-seletor" />
+            <span className="dia-texto">
+              <span className="dia-data">{formatarDia(d)}</span>
+              {!disponivel && <span className="dia-aviso">sem horários</span>}
+            </span>
           </button>
         )
       })}

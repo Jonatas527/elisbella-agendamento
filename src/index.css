@@ -211,16 +211,52 @@ h1, h2, h3, .topo-marca, .rodape-marca {
   box-shadow: 0 6px 18px rgba(194, 75, 109, 0.22) !important;
 }
 
-.grade-dias, .grade-horas { display: flex; flex-wrap: wrap; gap: 8px; }
-.dia, .hora {
+.grade-horas { display: flex; flex-wrap: wrap; gap: 8px; }
+.hora {
   padding: 10px 15px; min-height: 44px; border: 1px solid var(--borda); border-radius: 999px;
   background: var(--branco); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer;
-  text-transform: capitalize;
   box-shadow: 0 2px 8px rgba(94, 36, 56, 0.07);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.dia:hover, .hora:hover { border-color: var(--rosa); box-shadow: 0 4px 14px rgba(194, 75, 109, 0.16); }
-.dia { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.15; }
+.hora:hover { border-color: var(--rosa); box-shadow: 0 4px 14px rgba(194, 75, 109, 0.16); }
+
+/* Seletor de dias: grade de pílulas brancas com ícone de calendário,
+   4 por linha, para a cliente bater o olho e achar a data rápido. */
+.grade-dias {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.dia {
+  display: flex; align-items: center; justify-content: center; gap: 9px;
+  width: 100%; min-width: 0; min-height: 54px; padding: 10px 12px;
+  border: 1px solid #f0dfe3; border-radius: 999px;
+  background: var(--branco); color: #2a2138;
+  font: inherit; font-size: 1rem; font-weight: 600; line-height: 1.15;
+  white-space: nowrap; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(94, 36, 56, 0.07);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+.dia:not(:disabled):hover {
+  border-color: var(--rosa-claro);
+  box-shadow: 0 4px 14px rgba(194, 75, 109, 0.16);
+}
+.dia:focus-visible { outline: 2px solid var(--rosa); outline-offset: 2px; }
+.icone-dia-seletor {
+  width: 20px; height: 20px; flex: none;
+  stroke: currentColor; stroke-width: 1.9; fill: none;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.dia-texto { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+.dia-data { white-space: nowrap; }
+/* Dia escolhido: rosa claro com texto e ícone em vinho, bem destacado. */
+.dia.selecionado {
+  background: linear-gradient(180deg, #fde3ec 0%, #f9c9da 100%) !important;
+  border-color: var(--rosa-claro) !important;
+  color: var(--ameixa);
+  font-weight: 800;
+  box-shadow: 0 6px 18px rgba(194, 75, 109, 0.22) !important;
+}
 /* Dia sem nenhum horário livre: acinzentado e translúcido, sem clique,
    para os dias com vaga saltarem aos olhos. */
 .dia-sem-horarios, .dia:disabled {
@@ -235,7 +271,20 @@ h1, h2, h3, .topo-marca, .rodape-marca {
   border-color: rgba(148, 138, 142, 0.35);
   box-shadow: none;
 }
-.dia-aviso { font-size: 0.68rem; font-weight: 600; letter-spacing: 0.01em; text-transform: none; }
+.dia-aviso { font-size: 0.64rem; font-weight: 600; letter-spacing: 0.01em; white-space: nowrap; }
+
+/* Celular: 3 pílulas por linha, ainda com toque confortável. */
+@media (max-width: 640px) {
+  .grade-dias { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .dia { min-height: 52px; padding: 9px 6px; gap: 6px; font-size: 0.9rem; }
+  .icone-dia-seletor { width: 17px; height: 17px; }
+  .dia-aviso { font-size: 0.58rem; }
+}
+/* Celular bem estreito: 2 por linha, sem apertar o texto. */
+@media (max-width: 360px) {
+  .grade-dias { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dia { font-size: 0.95rem; }
+}
 
 label { display: block; margin: 12px 0; font-weight: 700; font-size: 0.95rem; }
 input {

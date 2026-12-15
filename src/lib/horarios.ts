@@ -74,8 +74,13 @@ export function formatarHora(d: Date): string {
   return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 }
 
+// "Ter, 16/12" — dia da semana abreviado + dd/mm, como nos botões do seletor.
+const DIAS_SEMANA_CURTO = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
 export function formatarDia(d: Date): string {
-  return d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })
+  const dd = String(d.getDate()).padStart(2, '0')
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  return `${DIAS_SEMANA_CURTO[d.getDay()]}, ${dd}/${mm}`
 }
 
 export function formatarDataHora(iso: string): string {
