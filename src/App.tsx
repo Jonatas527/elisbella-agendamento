@@ -227,6 +227,33 @@ export default function App() {
 
 // ---------------------------------------------------------------- agendamento
 
+function formatarHoraMensagem(d: Date): string {
+  return `${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// Mensagem pronta que a cliente envia pra Elisangela ao concluir a reserva.
+function linkWhatsConfirmacao(reserva: {
+  servico: Servico
+  inicio: Date
+  fim: Date
+  nome: string
+}): string {
+  const diaSemana = reserva.inicio.toLocaleDateString('pt-BR', { weekday: 'long' })
+  const diaMes = reserva.inicio.toLocaleDateString('pt-BR', {
+    day: '2-digit',
+    month: '2-digit',
+  })
+  const texto = [
+    'Oi, Elisangela! 🌸 Acabei de agendar pelo site:',
+    `Serviço: ${reserva.servico.nome}`,
+    `Dia: ${diaSemana}, ${diaMes}`,
+    `Horário: ${formatarHoraMensagem(reserva.inicio)} às ${formatarHoraMensagem(reserva.fim)}`,
+    `Nome: ${reserva.nome}`,
+    'Pode confirmar, por favor?',
+  ].join('\n')
+  return `https://wa.me/${WHATSAPP_ELISBELLA}?text=${encodeURIComponent(texto)}`
+}
+
 function Agendar({
   servicos,
   config,
@@ -245,7 +272,12 @@ function Agendar({
   const [whatsapp, setWhatsapp] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState('')
-  const [confirmado, setConfirmado] = useState<{ servico: Servico; inicio: Date } | null>(null)
+  const [confirmado, setConfirmado] = useState<{
+    servico: Servico
+    inicio: Date
+    fim: Date
+    nome: string
+  } | null>(null)
 
   const dias = useMemo(() => proximosDias(14), [])
   const livres = useMemo(
@@ -253,7 +285,20 @@ function Agendar({
     [servico, dia, config, ocupados],
   )
 
+  // Depois que a reserva é salva, leva a cliente pro WhatsApp da Elisangela
+  // com a mensagem pronta. Se ela voltar, cai nesta tela de confirmação
+  // (sem reenviar o formulário), e o botão abaixo continua como reserva.
+  useEffect(() => {
+    if (!confirmado) return
+    const link = linkWhatsConfirmacao(confirmado)
+    const timer = window.setTimeout(() => {
+      window.location.href = link
+    }, 1500)
+    return () => window.clearTimeout(timer)
+  }, [confirmado])
+
   async function confirmar() {
+    if (enviando || confirmado) return
     if (!servico || !hora || !nome.trim() || whatsapp.replace(/\D/g, '').length < 10) {
       setErro('Preencha seu nome e um WhatsApp válido para confirmar.')
       return
@@ -282,28 +327,21 @@ function Agendar({
       }
     }
     setEnviando(false)
-    setConfirmado({ servico, inicio: hora })
+    setConfirmado({ servico, inicio: hora, fim, nome: nome.trim() })
     await aoAgendar()
   }
 
   if (confirmado) {
-    const texto = encodeURIComponent(
-      `Oi, Elisangela! Sou ${nome.trim()} e acabei de agendar pelo site: ${confirmado.servico.nome}, ${formatarDataHora(confirmado.inicio.toISOString())}. Pode confirmar, por favor?`,
-    )
     return (
       <section className="cartao centro">
-        <h2>Horário reservado! 🎉</h2>
+        <h2>Agendamento feito! 🎉</h2>
         <p>
           {confirmado.servico.nome} · {formatarDataHora(confirmado.inicio.toISOString())}
         </p>
-        <p>Toque no botão para confirmar com a Elisangela no WhatsApp:</p>
-        <a
-          className="botao botao-whats"
-          href={`https://wa.me/${WHATSAPP_ELISBELLA}?text=${texto}`}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Confirmar no WhatsApp
+        <p>Te levando pro WhatsApp da Elisangela…</p>
+        <p>Se não abrir sozinho, toque no botão:</p>
+        <a className="botao botao-whats" href={linkWhatsConfirmacao(confirmado)}>
+          <IconeWhats className="icone-linha" /> Enviar confirmação no WhatsApp
         </a>
         <button
           className="link-discreto"
