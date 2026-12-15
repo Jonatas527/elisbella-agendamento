@@ -254,7 +254,7 @@ function linkWhatsConfirmacao(reserva: {
     month: '2-digit',
   })
   const texto = [
-    'Oi, Elisangela! 🌸 Acabei de agendar pelo site:',
+    'Oi, Elisangela! Acabei de agendar pelo site:',
     `Serviço: ${reserva.servico.nome}`,
     `Dia: ${diaSemana}, ${diaMes}`,
     `Horário: ${formatarHoraMensagem(reserva.inicio)} às ${formatarHoraMensagem(reserva.fim)}`,
