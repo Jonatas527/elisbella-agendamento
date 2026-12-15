@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { supabase, modoDemo } from './lib/supabase'
 import {
   CONFIG_PADRAO,
@@ -56,6 +56,44 @@ function IconePin({ className = '' }: { className?: string }) {
   )
 }
 
+function IconeCalendario({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <rect x="3" y="5" width="18" height="16" rx="3" />
+      <path d="M3 10h18M8 3v4M16 3v4" />
+      <circle cx="8.5" cy="14.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="14.5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="15.5" cy="14.5" r="1" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+function IconeEngrenagem({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="3.2" />
+      <path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" />
+    </svg>
+  )
+}
+
+function IconeCasa({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 11.5 12 4l8 7.5" />
+      <path d="M6.5 10v9h11v-9" />
+    </svg>
+  )
+}
+
+function IconeTroca({ className = '' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M4 8h13M13.5 4.5 17 8l-3.5 3.5M20 16H7M10.5 12.5 7 16l3.5 3.5" />
+    </svg>
+  )
+}
+
 function IconeWhats({ className = '' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -69,14 +107,11 @@ export default function App() {
   const [config, setConfig] = useState<Config>(CONFIG_PADRAO)
   const [ocupados, setOcupados] = useState<Ocupado[]>([])
   const [carregando, setCarregando] = useState(!modoDemo)
-  const [mostrarAdmin, setMostrarAdmin] = useState(false)
-  const adminRef = useRef<HTMLDivElement>(null)
+  const [paginaAdmin, setPaginaAdmin] = useState(false)
 
   useEffect(() => {
-    if (mostrarAdmin) {
-      adminRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }, [mostrarAdmin])
+    if (paginaAdmin) window.scrollTo({ top: 0 })
+  }, [paginaAdmin])
 
   const carregar = useCallback(async () => {
     if (!supabase) return
@@ -105,15 +140,35 @@ export default function App() {
     void carregar()
   }, [carregar])
 
+  const fundoDecor = (
+    <div className="fundo-decor" aria-hidden="true">
+      <span className="circulo circulo-1" />
+      <span className="circulo circulo-2" />
+      <span className="circulo circulo-3" />
+      <Lotus className="lotus-fundo lotus-esquerda" />
+      <Lotus className="lotus-fundo lotus-direita" />
+    </div>
+  )
+
+  if (paginaAdmin) {
+    return (
+      <div className="pagina pagina-admin">
+        {fundoDecor}
+        <Admin
+          servicos={servicos}
+          config={config}
+          aoFechar={() => setPaginaAdmin(false)}
+          aoMudar={() => {
+            void carregar()
+          }}
+        />
+      </div>
+    )
+  }
+
   return (
     <div className="pagina">
-      <div className="fundo-decor" aria-hidden="true">
-        <span className="circulo circulo-1" />
-        <span className="circulo circulo-2" />
-        <span className="circulo circulo-3" />
-        <Lotus className="lotus-fundo lotus-esquerda" />
-        <Lotus className="lotus-fundo lotus-direita" />
-      </div>
+      {fundoDecor}
       <header className="topo">
         <h1 className="topo-marca">Elisbella</h1>
         <p className="topo-slogan">Suas unhas, no seu horário 💅</p>
@@ -142,19 +197,6 @@ export default function App() {
         <Agendar servicos={servicos} config={config} ocupados={ocupados} aoAgendar={carregar} />
       )}
 
-      {mostrarAdmin && (
-        <div ref={adminRef} className="admin-secao" id="area-elisangela">
-          <Admin
-            servicos={servicos}
-            config={config}
-            aoFechar={() => setMostrarAdmin(false)}
-            aoMudar={() => {
-              void carregar()
-            }}
-          />
-        </div>
-      )}
-
       <footer className="rodape">
         <Lotus className="lotus-rodape lotus-rodape-esq" />
         <Lotus className="lotus-rodape lotus-rodape-dir" />
@@ -175,9 +217,8 @@ export default function App() {
           <IconeWhats className="icone-whats" /> WhatsApp {WHATSAPP_EXIBICAO}
         </a>
         <div className="rodape-divisor" aria-hidden="true" />
-        <button className="link-discreto rodape-area" onClick={() => setMostrarAdmin((v) => !v)}>
-          {mostrarAdmin ? 'Fechar área da Elisangela' : 'Área da Elisangela'}{' '}
-          <span aria-hidden="true">↗</span>
+        <button className="link-discreto rodape-area" onClick={() => setPaginaAdmin(true)}>
+          Área da Elisangela <span aria-hidden="true">↗</span>
         </button>
       </footer>
     </div>
@@ -378,6 +419,28 @@ function Agendar({
 
 // ------------------------------------------------------------------- admin
 
+type AbaAdmin = 'agenda' | 'folgas' | 'servicos' | 'ajustes'
+
+function formatarHoraCurta(iso: string): string {
+  const d = new Date(iso)
+  const h = d.getHours()
+  const m = d.getMinutes()
+  return m === 0 ? `${h}h` : `${h}h${String(m).padStart(2, '0')}`
+}
+
+function formatarDiaLongo(iso: string): string {
+  const d = new Date(iso)
+  const semana = d.toLocaleDateString('pt-BR', { weekday: 'long' })
+  const resto = d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })
+  return `${semana.charAt(0).toUpperCase()}${semana.slice(1)}, ${resto}`
+}
+
+function linkWhatsCliente(whatsapp: string): string {
+  const digitos = whatsapp.replace(/\D/g, '')
+  const numero = digitos.length <= 11 ? `55${digitos}` : digitos
+  return `https://wa.me/${numero}`
+}
+
 function Admin({
   servicos,
   config,
@@ -390,6 +453,7 @@ function Admin({
   aoFechar: () => void
 }) {
   const [logada, setLogada] = useState(false)
+  const [aba, setAba] = useState<AbaAdmin>('agenda')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -428,17 +492,40 @@ function Admin({
     })
   }, [carregarAdmin])
 
+  const cabecalho = (
+    <>
+      <header className="admin-barra">
+        <span className="admin-barra-marca">
+          <Lotus className="lotus-barra" />
+          <span className="admin-barra-nome">Elisbella</span>
+        </span>
+        <span className="admin-barra-acoes">
+          <button className="admin-inicio" onClick={aoFechar}>
+            <IconeCasa className="icone-linha" /> Início
+          </button>
+          <span className="admin-avatar" aria-hidden="true">
+            E
+          </span>
+        </span>
+      </header>
+      <button className="admin-voltar" onClick={aoFechar}>
+        ← Voltar ao site
+      </button>
+      <h2 className="admin-titulo">
+        <Lotus className="lotus-admin-titulo" /> Área da Elisangela
+      </h2>
+      <div className="admin-titulo-divisor" aria-hidden="true" />
+    </>
+  )
+
   if (modoDemo || !supabase) {
     return (
-      <section className="cartao admin">
-        <div className="admin-topo">
-          <h2>Área da Elisangela</h2>
-          <button className="link-discreto" onClick={aoFechar}>
-            Fechar
-          </button>
-        </div>
-        <p>Conecte o Supabase (veja o README) para ativar o login e a agenda.</p>
-      </section>
+      <main className="admin-pagina">
+        {cabecalho}
+        <section className="admin-cartao">
+          <p>Conecte o Supabase (veja o README) para ativar o login e a agenda.</p>
+        </section>
+      </main>
     )
   }
 
@@ -472,41 +559,38 @@ function Admin({
 
   if (!logada) {
     return (
-      <section className="cartao admin">
-        <div className="admin-topo">
-          <h2>Área da Elisangela</h2>
-          <button className="link-discreto" onClick={aoFechar}>
-            Fechar
+      <main className="admin-pagina">
+        {cabecalho}
+        <section className="admin-cartao admin-login">
+          <p className="dica">Entre com o email e a senha criados no Supabase para ver a agenda.</p>
+          <label>
+            Email
+            <input
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              type="email"
+              autoComplete="email"
+              placeholder="seu@email.com"
+            />
+          </label>
+          <label>
+            Senha
+            <input
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              type="password"
+              autoComplete="current-password"
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') void entrar()
+              }}
+            />
+          </label>
+          {erro && <p className="erro">{erro}</p>}
+          <button className="botao botao-rosa" onClick={entrar} disabled={entrando}>
+            {entrando ? 'Entrando…' : 'Entrar'}
           </button>
-        </div>
-        <p className="dica">Entre com o email e a senha criados no Supabase para ver a agenda.</p>
-        <label>
-          Email
-          <input
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            type="email"
-            autoComplete="email"
-            placeholder="seu@email.com"
-          />
-        </label>
-        <label>
-          Senha
-          <input
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            type="password"
-            autoComplete="current-password"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') void entrar()
-            }}
-          />
-        </label>
-        {erro && <p className="erro">{erro}</p>}
-        <button className="botao" onClick={entrar} disabled={entrando}>
-          {entrando ? 'Entrando…' : 'Entrar'}
-        </button>
-      </section>
+        </section>
+      </main>
     )
   }
 
@@ -559,152 +643,226 @@ function Admin({
     aoMudar()
   }
 
-  return (
-    <section className="cartao admin">
-      <div className="admin-topo">
-        <h2>Agenda da Elisangela</h2>
-        <span>
-          <button
-            className="link-discreto"
-            onClick={async () => {
-              await supabase!.auth.signOut()
-              setLogada(false)
-            }}
-          >
-            Sair
-          </button>
-          <button className="link-discreto" onClick={aoFechar}>
-            Fechar
-          </button>
-        </span>
-      </div>
+  async function sair() {
+    await supabase!.auth.signOut()
+    setLogada(false)
+    setAba('agenda')
+  }
 
-      {agenda.filter((a) => a.status === 'confirmado').length === 0 && (
-        <p>Nenhum agendamento futuro.</p>
-      )}
-      {agenda
-        .filter((a) => a.status === 'confirmado')
-        .map((a) => (
-          <div key={a.id} className="linha-agenda">
-            <div>
-              <strong>{formatarDataHora(a.inicio)}</strong> — {nomeServico(a.servico_id)}
-              <br />
-              {a.cliente_nome} · {a.cliente_whatsapp}
+  const confirmados = agenda.filter((a) => a.status === 'confirmado')
+  const porDia: { dia: string; itens: Agendamento[] }[] = []
+  for (const a of confirmados) {
+    const d = new Date(a.inicio)
+    const chave = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+    const grupo = porDia.find((g) => g.dia === chave)
+    if (grupo) grupo.itens.push(a)
+    else porDia.push({ dia: chave, itens: [a] })
+  }
+
+  const abas: { id: AbaAdmin; rotulo: string; icone: ReactNode }[] = [
+    { id: 'agenda', rotulo: 'Agenda', icone: <IconeCalendario className="icone-linha" /> },
+    { id: 'folgas', rotulo: 'Folgas', icone: <IconeRelogio className="icone-linha" /> },
+    { id: 'servicos', rotulo: 'Serviços', icone: <Lotus className="lotus-aba" /> },
+    { id: 'ajustes', rotulo: 'Ajustes', icone: <IconeEngrenagem className="icone-linha" /> },
+  ]
+
+  return (
+    <main className="admin-pagina">
+      {cabecalho}
+
+      <nav className="admin-abas" aria-label="Seções da área da Elisangela">
+        {abas.map((a) => (
+          <button
+            key={a.id}
+            className={aba === a.id ? 'admin-aba ativa' : 'admin-aba'}
+            onClick={() => setAba(a.id)}
+            aria-pressed={aba === a.id}
+          >
+            {a.icone} {a.rotulo}
+          </button>
+        ))}
+      </nav>
+
+      {aba === 'agenda' && (
+        <section>
+          {porDia.length === 0 && (
+            <div className="admin-cartao admin-vazio">
+              <Lotus className="lotus-vazio" />
+              <p>Nenhum agendamento por enquanto 🌸</p>
+              <p className="dica">Quando uma cliente reservar pelo site, o horário aparece aqui.</p>
             </div>
-            <button className="botao-pequeno" onClick={() => cancelar(a.id)}>
-              Cancelar
+          )}
+          {porDia.map((grupo) => (
+            <div key={grupo.dia}>
+              <h3 className="admin-dia">
+                <IconeCalendario className="icone-dia" />
+                <span>{formatarDiaLongo(grupo.itens[0].inicio)}</span>
+                <span className="admin-dia-linha" aria-hidden="true" />
+              </h3>
+              {grupo.itens.map((a) => (
+                <article key={a.id} className="admin-agendamento">
+                  <div className="admin-agendamento-topo">
+                    <div className="admin-agendamento-info">
+                      <p className="admin-agendamento-hora">
+                        <IconeRelogio className="icone-hora" />
+                        {formatarHoraCurta(a.inicio)} - {formatarHoraCurta(a.fim)}
+                      </p>
+                      <p className="admin-agendamento-cliente">{a.cliente_nome}</p>
+                    </div>
+                    <span className="admin-chip">
+                      <IconeTroca className="icone-linha" /> {nomeServico(a.servico_id)}
+                    </span>
+                  </div>
+                  <div className="admin-agendamento-acoes">
+                    <a
+                      className="botao-rosa-claro"
+                      href={linkWhatsCliente(a.cliente_whatsapp)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <IconeWhats className="icone-linha" /> WhatsApp da cliente
+                    </a>
+                    <button className="botao-contorno-rosa" onClick={() => cancelar(a.id)}>
+                      <IconeCalendario className="icone-linha" /> Cancelar agendamento
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {aba === 'folgas' && (
+        <section className="admin-cartao">
+          <h3 className="admin-secao-titulo">Folgas e bloqueios</h3>
+          {bloqueios.length === 0 && <p className="dica">Nenhum período bloqueado.</p>}
+          {bloqueios.map((b) => (
+            <div key={b.id} className="linha-agenda">
+              <div>
+                {formatarDataHora(b.inicio)} até {formatarDataHora(b.fim)}
+                {b.motivo ? ` · ${b.motivo}` : ''}
+              </div>
+              <button className="botao-pequeno" onClick={() => removerFolga(b.id)}>
+                Remover
+              </button>
+            </div>
+          ))}
+          <label>
+            Começa
+            <input
+              type="datetime-local"
+              value={folgaInicio}
+              onChange={(e) => setFolgaInicio(e.target.value)}
+            />
+          </label>
+          <label>
+            Termina
+            <input
+              type="datetime-local"
+              value={folgaFim}
+              onChange={(e) => setFolgaFim(e.target.value)}
+            />
+          </label>
+          <label>
+            Motivo (opcional)
+            <input value={folgaMotivo} onChange={(e) => setFolgaMotivo(e.target.value)} />
+          </label>
+          <button className="botao botao-rosa" onClick={adicionarFolga}>
+            Bloquear esse período
+          </button>
+        </section>
+      )}
+
+      {aba === 'servicos' && (
+        <section className="admin-cartao">
+          <h3 className="admin-secao-titulo">Serviços, preços e durações</h3>
+          <p className="dica">Preço vazio aparece como “consultar”. Duração em minutos.</p>
+          {todosServicos.map((s, i) => (
+            <div key={s.id} className="linha-servico-admin">
+              <span>{s.nome}</span>
+              <input
+                aria-label={`Preço de ${s.nome}`}
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="consultar"
+                value={s.preco ?? ''}
+                onChange={(e) => {
+                  const copia = [...todosServicos]
+                  copia[i] = { ...s, preco: e.target.value === '' ? null : Number(e.target.value) }
+                  setTodosServicos(copia)
+                }}
+              />
+              <input
+                aria-label={`Duração em minutos de ${s.nome}`}
+                type="number"
+                min="15"
+                step="15"
+                value={s.duracao_min}
+                onChange={(e) => {
+                  const copia = [...todosServicos]
+                  copia[i] = { ...s, duracao_min: Number(e.target.value) }
+                  setTodosServicos(copia)
+                }}
+              />
+              <label className="checkbox">
+                <input
+                  type="checkbox"
+                  checked={s.ativo}
+                  onChange={(e) => {
+                    const copia = [...todosServicos]
+                    copia[i] = { ...s, ativo: e.target.checked }
+                    setTodosServicos(copia)
+                  }}
+                />
+                ativo
+              </label>
+              <button className="botao-pequeno" onClick={() => salvarServico(todosServicos[i])}>
+                Salvar
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {aba === 'ajustes' && (
+        <section className="admin-cartao">
+          <h3 className="admin-secao-titulo">Horários</h3>
+          <label>
+            Pôr do sol (sexta fecha, sábado abre)
+            <input
+              type="time"
+              value={cfg.por_do_sol.slice(0, 5)}
+              onChange={(e) => setCfg({ ...cfg, por_do_sol: e.target.value })}
+            />
+          </label>
+          <label>
+            Almoço começa
+            <input
+              type="time"
+              value={cfg.almoco_inicio.slice(0, 5)}
+              onChange={(e) => setCfg({ ...cfg, almoco_inicio: e.target.value })}
+            />
+          </label>
+          <label>
+            Almoço termina
+            <input
+              type="time"
+              value={cfg.almoco_fim.slice(0, 5)}
+              onChange={(e) => setCfg({ ...cfg, almoco_fim: e.target.value })}
+            />
+          </label>
+          <button className="botao botao-rosa" onClick={salvarConfig}>
+            Salvar horários
+          </button>
+          <div className="admin-sair">
+            <button className="botao-contorno-rosa" onClick={sair}>
+              Sair da conta
             </button>
           </div>
-        ))}
-
-      <h3>Folgas e bloqueios</h3>
-      {bloqueios.map((b) => (
-        <div key={b.id} className="linha-agenda">
-          <div>
-            {formatarDataHora(b.inicio)} até {formatarDataHora(b.fim)}
-            {b.motivo ? ` · ${b.motivo}` : ''}
-          </div>
-          <button className="botao-pequeno" onClick={() => removerFolga(b.id)}>
-            Remover
-          </button>
-        </div>
-      ))}
-      <label>
-        Começa
-        <input
-          type="datetime-local"
-          value={folgaInicio}
-          onChange={(e) => setFolgaInicio(e.target.value)}
-        />
-      </label>
-      <label>
-        Termina
-        <input type="datetime-local" value={folgaFim} onChange={(e) => setFolgaFim(e.target.value)} />
-      </label>
-      <label>
-        Motivo (opcional)
-        <input value={folgaMotivo} onChange={(e) => setFolgaMotivo(e.target.value)} />
-      </label>
-      <button className="botao" onClick={adicionarFolga}>
-        Bloquear esse período
-      </button>
-
-      <h3>Serviços, preços e durações</h3>
-      <p className="dica">Preço vazio aparece como “consultar”.</p>
-      {todosServicos.map((s, i) => (
-        <div key={s.id} className="linha-servico-admin">
-          <span>{s.nome}</span>
-          <input
-            aria-label={`Preço de ${s.nome}`}
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="consultar"
-            value={s.preco ?? ''}
-            onChange={(e) => {
-              const copia = [...todosServicos]
-              copia[i] = { ...s, preco: e.target.value === '' ? null : Number(e.target.value) }
-              setTodosServicos(copia)
-            }}
-          />
-          <input
-            aria-label={`Duração em minutos de ${s.nome}`}
-            type="number"
-            min="15"
-            step="15"
-            value={s.duracao_min}
-            onChange={(e) => {
-              const copia = [...todosServicos]
-              copia[i] = { ...s, duracao_min: Number(e.target.value) }
-              setTodosServicos(copia)
-            }}
-          />
-          <label className="checkbox">
-            <input
-              type="checkbox"
-              checked={s.ativo}
-              onChange={(e) => {
-                const copia = [...todosServicos]
-                copia[i] = { ...s, ativo: e.target.checked }
-                setTodosServicos(copia)
-              }}
-            />
-            ativo
-          </label>
-          <button className="botao-pequeno" onClick={() => salvarServico(todosServicos[i])}>
-            Salvar
-          </button>
-        </div>
-      ))}
-
-      <h3>Horários</h3>
-      <label>
-        Pôr do sol (sexta fecha, sábado abre)
-        <input
-          type="time"
-          value={cfg.por_do_sol.slice(0, 5)}
-          onChange={(e) => setCfg({ ...cfg, por_do_sol: e.target.value })}
-        />
-      </label>
-      <label>
-        Almoço começa
-        <input
-          type="time"
-          value={cfg.almoco_inicio.slice(0, 5)}
-          onChange={(e) => setCfg({ ...cfg, almoco_inicio: e.target.value })}
-        />
-      </label>
-      <label>
-        Almoço termina
-        <input
-          type="time"
-          value={cfg.almoco_fim.slice(0, 5)}
-          onChange={(e) => setCfg({ ...cfg, almoco_fim: e.target.value })}
-        />
-      </label>
-      <button className="botao" onClick={salvarConfig}>
-        Salvar horários
-      </button>
-    </section>
+        </section>
+      )}
+    </main>
   )
 }

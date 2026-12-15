@@ -260,22 +260,194 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
 
 /* -------------------------------------------------------- área da Elisangela */
 
-.admin-secao { scroll-margin-top: 16px; }
-.admin {
-  border: 2px solid var(--dourado);
-  background: linear-gradient(180deg, #fffdfb 0%, var(--creme) 140px);
+.pagina-admin { max-width: 900px; }
+.admin-pagina { color: var(--creme); }
+
+.admin-barra {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 16px 28px; margin: 0 0 30px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(255, 240, 244, 0.16) 0%, rgba(255, 240, 244, 0.06) 100%);
+  border: 1px solid rgba(253, 245, 242, 0.28);
+  box-shadow: 0 18px 40px rgba(43, 12, 22, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
-.admin-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.admin-topo h2 { margin: 0; }
+.admin-barra-marca { display: flex; align-items: center; gap: 16px; }
+.lotus-barra {
+  width: 52px; flex: none;
+  stroke: var(--rosa-claro); stroke-width: 3.4; fill: rgba(194, 75, 109, 0.12);
+}
+.admin-barra-nome {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+  font-size: 2.1rem; font-weight: 600; line-height: 1; color: var(--creme);
+}
+.admin-barra-acoes { display: flex; align-items: center; gap: 22px; }
+.admin-inicio {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: none; border: 0; padding: 6px 2px;
+  color: #f3c3d2; font: inherit; font-size: 1.02rem; font-weight: 600; cursor: pointer;
+}
+.admin-inicio:hover { color: #ffffff; }
+.admin-inicio .icone-linha { width: 20px; height: 20px; }
+.admin-avatar {
+  display: grid; place-items: center;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: rgba(43, 12, 22, 0.55);
+  border: 1px solid rgba(253, 245, 242, 0.25);
+  color: var(--creme); font-weight: 800; font-size: 1.05rem;
+}
+
+.admin-voltar {
+  background: none; border: 0; padding: 4px 2px; margin: 0 0 14px;
+  color: #f08bab; font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer;
+}
+.admin-voltar:hover { color: #ffffff; }
+.admin-titulo {
+  display: flex; align-items: center; gap: 18px;
+  margin: 0; font-size: 3rem; font-weight: 600; line-height: 1.1; color: var(--creme);
+}
+.lotus-admin-titulo {
+  width: 68px; flex: none;
+  stroke: var(--rosa-claro); stroke-width: 3; fill: rgba(194, 75, 109, 0.12);
+}
+.admin-titulo-divisor {
+  height: 1px; max-width: 520px; margin: 14px 0 30px;
+  background: linear-gradient(90deg, rgba(229, 138, 165, 0.6), transparent);
+}
+
+.admin-abas {
+  display: flex; flex-wrap: wrap; gap: 14px; margin: 0 0 38px;
+}
+.admin-aba {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 30px; border-radius: 999px;
+  background: rgba(74, 22, 38, 0.35);
+  border: 1px solid rgba(229, 138, 165, 0.55);
+  color: var(--creme); font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+.admin-aba .icone-linha { width: 21px; height: 21px; color: var(--rosa-claro); }
+.lotus-aba {
+  width: 26px; flex: none;
+  stroke: var(--rosa-claro); stroke-width: 4.5; fill: rgba(194, 75, 109, 0.15);
+}
+.admin-aba:hover { transform: translateY(-1px); border-color: var(--rosa-claro); }
+.admin-aba.ativa {
+  background: linear-gradient(180deg, #f49db8 0%, #ef87a8 100%);
+  border-color: transparent; color: #4a1626;
+  box-shadow: 0 10px 24px rgba(194, 75, 109, 0.35);
+}
+.admin-aba.ativa .icone-linha { color: #4a1626; }
+.admin-aba.ativa .lotus-aba { stroke: #4a1626; fill: rgba(74, 22, 38, 0.1); }
+
+.admin-dia {
+  display: flex; align-items: center; gap: 16px;
+  margin: 34px 0 20px; font-size: 1.9rem; font-weight: 600; color: var(--creme);
+}
+.admin-dia:first-child { margin-top: 0; }
+.icone-dia {
+  width: 32px; height: 32px; flex: none;
+  stroke: var(--rosa-claro); stroke-width: 1.7; fill: none;
+  stroke-linecap: round; stroke-linejoin: round; color: var(--rosa-claro);
+}
+.admin-dia-linha {
+  flex: 1; height: 1px;
+  background: linear-gradient(90deg, rgba(229, 138, 165, 0.45), transparent);
+}
+
+.admin-agendamento {
+  padding: 26px 30px; margin: 0 0 18px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(255, 240, 244, 0.15) 0%, rgba(255, 240, 244, 0.06) 100%);
+  border: 1px solid rgba(253, 245, 242, 0.24);
+  box-shadow: 0 18px 40px rgba(43, 12, 22, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.admin-agendamento-topo {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 18px;
+}
+.admin-agendamento-hora {
+  display: flex; align-items: center; gap: 14px;
+  margin: 0; font-size: 1.45rem; font-weight: 800; color: #ffffff;
+}
+.icone-hora {
+  width: 34px; height: 34px; flex: none;
+  stroke: var(--rosa-claro); stroke-width: 1.8; fill: none;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.admin-agendamento-cliente {
+  margin: 6px 0 0 48px; font-size: 1.08rem; color: rgba(253, 245, 242, 0.9);
+}
+.admin-chip {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 13px 24px; border-radius: 999px; white-space: nowrap;
+  background: rgba(74, 22, 38, 0.45);
+  border: 1px solid rgba(229, 138, 165, 0.4);
+  color: #f49db8; font-weight: 800; font-size: 1.02rem;
+}
+.admin-agendamento-acoes {
+  display: flex; flex-wrap: wrap; gap: 16px; margin-top: 24px;
+}
+.botao-rosa-claro {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 32px; border-radius: 999px; border: 0;
+  background: linear-gradient(180deg, #f49db8 0%, #ef87a8 100%);
+  color: #4a1626; font: inherit; font-size: 1.05rem; font-weight: 800;
+  text-decoration: none; cursor: pointer;
+  box-shadow: 0 10px 24px rgba(194, 75, 109, 0.32);
+}
+.botao-rosa-claro:hover { filter: brightness(1.05); }
+.botao-rosa-claro .icone-linha { width: 21px; height: 21px; }
+.botao-contorno-rosa {
+  display: inline-flex; align-items: center; gap: 10px;
+  padding: 15px 32px; border-radius: 999px;
+  background: rgba(74, 22, 38, 0.25);
+  border: 1.5px solid var(--rosa-claro);
+  color: #f8cdd9; font: inherit; font-size: 1.05rem; font-weight: 700; cursor: pointer;
+}
+.botao-contorno-rosa:hover { background: rgba(229, 138, 165, 0.16); color: #ffffff; }
+.botao-contorno-rosa .icone-linha { width: 21px; height: 21px; }
+
+.admin-cartao {
+  padding: 28px 30px; margin: 0 0 22px;
+  border-radius: 22px; color: var(--creme);
+  background: linear-gradient(160deg, rgba(255, 240, 244, 0.14) 0%, rgba(255, 240, 244, 0.06) 100%);
+  border: 1px solid rgba(253, 245, 242, 0.24);
+  box-shadow: 0 18px 40px rgba(43, 12, 22, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.admin-login { max-width: 460px; }
+.admin-secao-titulo { margin: 0 0 14px; font-size: 1.6rem; color: var(--creme); }
+.admin-cartao label { color: var(--creme); }
+.admin-cartao input {
+  background: rgba(253, 245, 242, 0.96);
+  border-color: rgba(253, 245, 242, 0.4);
+}
+.admin-cartao .dica { color: rgba(253, 245, 242, 0.85); opacity: 1; }
+.botao-rosa {
+  background: linear-gradient(180deg, #f49db8 0%, #ef87a8 100%);
+  color: #4a1626; border-radius: 999px;
+  box-shadow: 0 10px 24px rgba(194, 75, 109, 0.32);
+}
+.admin-vazio { text-align: center; padding: 40px 28px; }
+.lotus-vazio {
+  width: 72px; margin: 0 auto 10px; display: block;
+  stroke: var(--rosa-claro); stroke-width: 3; fill: rgba(194, 75, 109, 0.12);
+}
+.admin-sair { margin-top: 26px; padding-top: 22px; border-top: 1px solid rgba(229, 138, 165, 0.35); }
+
 .linha-agenda {
   display: flex; justify-content: space-between; align-items: center; gap: 12px;
-  padding: 10px 0; border-bottom: 1px solid var(--borda);
+  padding: 12px 0; border-bottom: 1px solid rgba(229, 138, 165, 0.3);
 }
 .linha-servico-admin {
-  display: grid; grid-template-columns: 1fr 90px 70px auto auto; gap: 8px;
-  align-items: center; padding: 8px 0; border-bottom: 1px solid var(--borda);
+  display: grid; grid-template-columns: 1fr 110px 80px auto auto; gap: 10px;
+  align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(229, 138, 165, 0.3);
 }
-.linha-servico-admin input { margin-top: 0; padding: 8px; }
+.linha-servico-admin input { margin-top: 0; padding: 9px; }
+.admin-cartao .botao-pequeno {
+  background: rgba(74, 22, 38, 0.35);
+  border: 1px solid rgba(229, 138, 165, 0.55);
+  color: var(--creme); border-radius: 999px; padding: 9px 18px; font-weight: 700;
+}
+.admin-cartao .botao-pequeno:hover { border-color: var(--rosa-claro); color: #ffffff; }
 .checkbox { display: flex; align-items: center; gap: 4px; margin: 0; font-weight: 400; }
 .checkbox input { width: auto; }
 
@@ -361,5 +533,25 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
   .lotus-fundo { opacity: 0.55; }
   .lotus-esquerda { left: -190px; }
   .lotus-direita { right: -190px; }
-  .linha-servico-admin { grid-template-columns: 1fr 80px 64px; }
+  .linha-servico-admin { grid-template-columns: 1fr 84px 68px; }
+  .admin-barra { padding: 12px 18px; margin-bottom: 22px; border-radius: 18px; }
+  .lotus-barra { width: 40px; }
+  .admin-barra-nome { font-size: 1.65rem; }
+  .admin-barra-acoes { gap: 14px; }
+  .admin-avatar { width: 40px; height: 40px; }
+  .admin-titulo { font-size: 2.2rem; gap: 12px; }
+  .lotus-admin-titulo { width: 50px; }
+  .admin-abas { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; margin-bottom: 26px; scrollbar-width: none; }
+  .admin-abas::-webkit-scrollbar { display: none; }
+  .admin-aba { padding: 12px 22px; white-space: nowrap; font-size: 1rem; }
+  .admin-dia { font-size: 1.45rem; gap: 10px; }
+  .icone-dia { width: 26px; height: 26px; }
+  .admin-agendamento { padding: 20px 18px; border-radius: 18px; }
+  .admin-agendamento-topo { flex-direction: column; }
+  .admin-agendamento-hora { font-size: 1.25rem; }
+  .admin-agendamento-cliente { margin-left: 46px; }
+  .admin-chip { white-space: normal; }
+  .admin-agendamento-acoes { flex-direction: column; }
+  .botao-rosa-claro, .botao-contorno-rosa { justify-content: center; width: 100%; }
+  .admin-cartao { padding: 22px 18px; border-radius: 18px; }
 }
