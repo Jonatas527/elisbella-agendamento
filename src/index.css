@@ -1,6 +1,9 @@
 :root {
   color-scheme: light;
-  --fundo: #fdf5f2;
+  --fundo-topo: #66263c;
+  --fundo-meio: #6a283e;
+  --fundo-baixo: #752c44;
+  --creme: #fdf5f2;
   --ameixa: #5e2438;
   --rosa: #c24b6d;
   --dourado: #b98a44;
@@ -12,13 +15,19 @@
 
 * { box-sizing: border-box; }
 
-html { color-scheme: light; }
+html {
+  color-scheme: light;
+  min-height: 100%;
+  background: linear-gradient(180deg, var(--fundo-topo) 0%, var(--fundo-meio) 50%, var(--fundo-baixo) 100%);
+}
 
 body {
   margin: 0;
+  min-height: 100vh;
   font-family: 'Nunito Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  background: var(--fundo);
-  color: var(--texto);
+  background: linear-gradient(180deg, var(--fundo-topo) 0%, var(--fundo-meio) 50%, var(--fundo-baixo) 100%);
+  background-attachment: fixed;
+  color: var(--creme);
 }
 
 h1, h2, h3, .topo-marca, .rodape-marca {
@@ -36,10 +45,11 @@ h1, h2, h3, .topo-marca, .rodape-marca {
   border-radius: 24px;
   color: #fff7f2;
   background:
-    radial-gradient(120% 140% at 85% -10%, rgba(185, 138, 68, 0.55) 0%, rgba(185, 138, 68, 0) 55%),
-    radial-gradient(110% 130% at 8% 110%, rgba(194, 75, 109, 0.65) 0%, rgba(194, 75, 109, 0) 60%),
-    linear-gradient(135deg, #5e2438 0%, #7c2d47 45%, #c24b6d 100%);
-  box-shadow: 0 14px 34px rgba(94, 36, 56, 0.28);
+    radial-gradient(120% 140% at 85% -10%, rgba(185, 138, 68, 0.35) 0%, rgba(185, 138, 68, 0) 55%),
+    radial-gradient(110% 130% at 8% 110%, rgba(194, 75, 109, 0.4) 0%, rgba(194, 75, 109, 0) 60%),
+    rgba(255, 248, 243, 0.06);
+  border: 1px solid rgba(185, 138, 68, 0.45);
+  box-shadow: 0 14px 34px rgba(43, 12, 22, 0.35);
 }
 .topo-marca {
   font-size: 3.4rem;
@@ -63,18 +73,20 @@ h1, h2, h3, .topo-marca, .rodape-marca {
 /* ------------------------------------------------------------------ cartões */
 
 .cartao {
-  background: var(--branco);
+  background: var(--creme);
+  color: var(--texto);
   border: 1px solid var(--borda);
   border-radius: 18px;
   padding: 18px;
   margin: 16px 0;
-  box-shadow: 0 4px 18px rgba(94, 36, 56, 0.07);
+  box-shadow: 0 10px 28px rgba(43, 12, 22, 0.35);
 }
 .cartao h2 { margin-top: 0; font-size: 1.45rem; color: var(--ameixa); }
 .cartao h3 { font-size: 1.25rem; color: var(--ameixa); margin: 26px 0 8px; }
 .centro { text-align: center; }
 
 .aviso {
+  color: var(--texto);
   background: var(--superficie);
   border: 1px solid var(--borda);
   border-radius: 12px;
@@ -147,7 +159,7 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
 .admin-secao { scroll-margin-top: 16px; }
 .admin {
   border: 2px solid var(--dourado);
-  background: linear-gradient(180deg, #fffdfb 0%, var(--branco) 140px);
+  background: linear-gradient(180deg, #fffdfb 0%, var(--creme) 140px);
 }
 .admin-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 .admin-topo h2 { margin: 0; }
@@ -171,8 +183,9 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
   text-align: center;
   color: #f8e7e0;
   background:
-    radial-gradient(110% 150% at 90% -20%, rgba(185, 138, 68, 0.4) 0%, rgba(185, 138, 68, 0) 55%),
-    linear-gradient(160deg, #5e2438 0%, #4a1c2c 100%);
+    radial-gradient(110% 150% at 90% -20%, rgba(185, 138, 68, 0.3) 0%, rgba(185, 138, 68, 0) 55%),
+    linear-gradient(180deg, #571f33 0%, #471827 100%);
+  border-top: 1px solid rgba(185, 138, 68, 0.4);
 }
 .rodape-marca { font-size: 2rem; font-weight: 700; margin: 0 0 10px; color: #fdf5f2; }
 .rodape p { margin: 5px 0; font-size: 0.95rem; }
