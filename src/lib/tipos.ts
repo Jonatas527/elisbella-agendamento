@@ -27,6 +27,7 @@ export interface Agendamento {
   inicio: string
   fim: string
   status: 'confirmado' | 'cancelado'
+  token?: string // link secreto p/ a cliente cancelar/remarcar
 }
 
 export interface Bloqueio {

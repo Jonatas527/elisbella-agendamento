@@ -625,3 +625,16 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
   .linha-servico-admin { gap: 10px 8px; }
   input { font-size: 1rem; }
 }
+
+/* ---------------------------------- cancelar/remarcar + lembretes */
+.seu-agendamento-resumo { font-size: 1.15rem; line-height: 1.6; font-weight: 700; color: var(--ameixa); }
+.seu-agendamento-acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.seu-agendamento-acoes .botao { width: auto; flex: 1 1 200px; }
+.botao-cancelar-cliente { background: transparent; color: var(--rosa); border: 2px solid var(--rosa); box-shadow: none; }
+.admin-lembretes { margin-bottom: 26px; }
+.admin-lembrete-linha {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px; padding: 12px 0; border-top: 1px solid rgba(229, 138, 165, 0.35);
+}
+.admin-agendamento-acoes { flex-wrap: wrap; }
+a.botao-contorno-rosa { text-decoration: none; }

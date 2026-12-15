@@ -23,6 +23,11 @@ const WHATSAPP_ELISBELLA = '5511960706488'
 const WHATSAPP_EXIBICAO = '(11) 96070-6488'
 const ENDERECO = 'R. Afonso Vidal, 272 - Vila Andrade, São Paulo - SP'
 
+// Link secreto da cliente para cancelar/remarcar o próprio agendamento.
+function linkAgendamento(token: string): string {
+  return `${window.location.origin}/?agendamento=${token}`
+}
+
 
 // ------------------------------------------------------------------- ícones
 
@@ -108,6 +113,10 @@ export default function App() {
   const [ocupados, setOcupados] = useState<Ocupado[]>([])
   const [carregando, setCarregando] = useState(!modoDemo)
   const [paginaAdmin, setPaginaAdmin] = useState(false)
+  // Link secreto da cliente: /?agendamento=<token>
+  const [tokenCliente] = useState(
+    () => new URLSearchParams(window.location.search).get('agendamento'),
+  )
 
   useEffect(() => {
     if (paginaAdmin) window.scrollTo({ top: 0 })
@@ -198,6 +207,13 @@ export default function App() {
 
       {carregando ? (
         <p className="centro">Carregando horários…</p>
+      ) : tokenCliente ? (
+        <PaginaAgendamento
+          token={tokenCliente}
+          config={config}
+          ocupados={ocupados}
+          aoMudar={() => carregar(true)}
+        />
       ) : (
         <Agendar
           servicos={servicos}
@@ -247,6 +263,7 @@ function linkWhatsConfirmacao(reserva: {
   inicio: Date
   fim: Date
   nome: string
+  token?: string
 }): string {
   const diaSemana = reserva.inicio.toLocaleDateString('pt-BR', { weekday: 'long' })
   const diaMes = reserva.inicio.toLocaleDateString('pt-BR', {
@@ -260,6 +277,9 @@ function linkWhatsConfirmacao(reserva: {
     `Horário: ${formatarHoraMensagem(reserva.inicio)} às ${formatarHoraMensagem(reserva.fim)}`,
     `Nome: ${reserva.nome}`,
     'Pode confirmar, por favor?',
+    ...(reserva.token
+      ? ['', `Se precisar cancelar ou remarcar: ${linkAgendamento(reserva.token)}`]
+      : []),
   ].join('\n')
   return `https://wa.me/${WHATSAPP_ELISBELLA}?text=${encodeURIComponent(texto)}`
 }
@@ -287,6 +307,7 @@ function Agendar({
     inicio: Date
     fim: Date
     nome: string
+    token?: string
   } | null>(null)
 
   const dias = useMemo(() => proximosDias(14), [])
@@ -317,13 +338,16 @@ function Agendar({
     setErro('')
     const fim = new Date(hora.getTime() + servico.duracao_min * 60000)
 
+    let token: string | undefined
     if (supabase) {
-      const { error } = await supabase.from('agendamentos').insert({
-        servico_id: servico.id,
-        cliente_nome: nome.trim(),
-        cliente_whatsapp: whatsapp.trim(),
-        inicio: hora.toISOString(),
-        fim: fim.toISOString(),
+      // RPC (não insert direto): devolve o token do link de cancelar/remarcar
+      // sem abrir a leitura da tabela para o público.
+      const { data, error } = await supabase.rpc('criar_agendamento', {
+        p_servico_id: servico.id,
+        p_nome: nome.trim(),
+        p_whatsapp: whatsapp.trim(),
+        p_inicio: hora.toISOString(),
+        p_fim: fim.toISOString(),
       })
       if (error) {
         setEnviando(false)
@@ -335,9 +359,10 @@ function Agendar({
         await aoAgendar()
         return
       }
+      token = (data as { token?: string }[] | null)?.[0]?.token
     }
     setEnviando(false)
-    setConfirmado({ servico, inicio: hora, fim, nome: nome.trim() })
+    setConfirmado({ servico, inicio: hora, fim, nome: nome.trim(), token })
     // Recarrega os horários ocupados em segundo plano, sem segurar nem
     // desmontar a tela de confirmação (o redirecionamento roda no useEffect).
     void aoAgendar()
@@ -355,6 +380,12 @@ function Agendar({
         <a className="botao botao-whats" href={linkWhatsConfirmacao(confirmado)}>
           <IconeWhats className="icone-linha" /> Enviar confirmação no WhatsApp
         </a>
+        {confirmado.token && (
+          <p className="dica">
+            Precisa cancelar ou remarcar depois? Guarde este link:{' '}
+            <a href={linkAgendamento(confirmado.token)}>{linkAgendamento(confirmado.token)}</a>
+          </p>
+        )}
         <button
           className="link-discreto"
           onClick={() => {
@@ -470,6 +501,292 @@ function Agendar({
   )
 }
 
+// ------------------------------------------- cancelar/remarcar pelo link
+
+interface AgendamentoCliente {
+  servico_nome: string
+  duracao_min: number
+  inicio: string
+  fim: string
+  cliente_nome: string
+  status: 'confirmado' | 'cancelado'
+}
+
+function linkWhatsAviso(texto: string): string {
+  return `https://wa.me/${WHATSAPP_ELISBELLA}?text=${encodeURIComponent(texto)}`
+}
+
+function PaginaAgendamento({
+  token,
+  config,
+  ocupados,
+  aoMudar,
+}: {
+  token: string
+  config: Config
+  ocupados: Ocupado[]
+  aoMudar: () => Promise<void>
+}) {
+  const [dados, setDados] = useState<AgendamentoCliente | null>(null)
+  const [carregando, setCarregando] = useState(true)
+  const [naoEncontrado, setNaoEncontrado] = useState(false)
+  const [remarcando, setRemarcando] = useState(false)
+  const [dia, setDia] = useState<Date | null>(null)
+  const [hora, setHora] = useState<Date | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [erro, setErro] = useState('')
+  const [sucesso, setSucesso] = useState<'cancelado' | 'remarcado' | null>(null)
+
+  useEffect(() => {
+    let ativo = true
+    async function buscar() {
+      if (!supabase) {
+        setCarregando(false)
+        setNaoEncontrado(true)
+        return
+      }
+      const { data, error } = await supabase.rpc('buscar_agendamento', { p_token: token })
+      if (!ativo) return
+      const linha = (data as AgendamentoCliente[] | null)?.[0]
+      if (error || !linha) setNaoEncontrado(true)
+      else setDados(linha)
+      setCarregando(false)
+    }
+    void buscar()
+    return () => {
+      ativo = false
+    }
+  }, [token])
+
+  const dias = useMemo(() => proximosDias(14), [])
+  // O horário atual dela não conta como ocupado para ela mesma remarcar.
+  const ocupadosSemProprio = useMemo(() => {
+    if (!dados) return ocupados
+    let removido = false
+    return ocupados.filter((o) => {
+      if (
+        !removido &&
+        new Date(o.inicio).getTime() === new Date(dados.inicio).getTime() &&
+        new Date(o.fim).getTime() === new Date(dados.fim).getTime()
+      ) {
+        removido = true
+        return false
+      }
+      return true
+    })
+  }, [ocupados, dados])
+  const livres = useMemo(
+    () =>
+      dados && dia
+        ? horariosLivres(dia, dados.duracao_min, config, ocupadosSemProprio)
+        : [],
+    [dados, dia, config, ocupadosSemProprio],
+  )
+
+  if (carregando) return <p className="centro">Carregando seu agendamento…</p>
+
+  if (naoEncontrado || !dados) {
+    return (
+      <section className="cartao centro">
+        <h2>Link não encontrado</h2>
+        <p>
+          Esse link de agendamento não existe ou já não vale mais. Confira se copiou o link
+          inteiro, ou chame a Elisangela no WhatsApp.
+        </p>
+        <a className="botao botao-whats" href={`https://wa.me/${WHATSAPP_ELISBELLA}`}>
+          <IconeWhats className="icone-linha" /> Chamar no WhatsApp
+        </a>
+        <p>
+          <a className="link-discreto" href="/">
+            Fazer um novo agendamento
+          </a>
+        </p>
+      </section>
+    )
+  }
+
+  const inicio = new Date(dados.inicio)
+  const jaPassou = inicio.getTime() <= Date.now()
+
+  if (sucesso) {
+    const texto =
+      sucesso === 'cancelado'
+        ? `Oi, Elisangela! Cancelei meu agendamento pelo site: ${dados.servico_nome}, ${formatarDataHora(dados.inicio)}. Nome: ${dados.cliente_nome}.`
+        : `Oi, Elisangela! Remarquei meu agendamento pelo site: ${dados.servico_nome}, agora é ${formatarDataHora(dados.inicio)}. Nome: ${dados.cliente_nome}. Pode confirmar, por favor?`
+    return (
+      <section className="cartao centro">
+        <h2>{sucesso === 'cancelado' ? 'Agendamento cancelado' : 'Horário remarcado! 🎉'}</h2>
+        <p>
+          {dados.servico_nome} · {formatarDataHora(dados.inicio)}
+        </p>
+        <p>
+          {sucesso === 'cancelado'
+            ? 'Pronto, seu horário foi liberado. Se quiser, avise a Elisangela:'
+            : 'Pronto! Avise a Elisangela pelo WhatsApp para ela confirmar:'}
+        </p>
+        <a className="botao botao-whats" href={linkWhatsAviso(texto)}>
+          <IconeWhats className="icone-linha" /> Avisar a Elisangela no WhatsApp
+        </a>
+        <p>
+          <a className="link-discreto" href="/">
+            Voltar ao site
+          </a>
+        </p>
+      </section>
+    )
+  }
+
+  async function cancelar() {
+    if (ocupado || !dados) return
+    if (!window.confirm('Cancelar esse agendamento? O horário será liberado.')) return
+    setOcupado(true)
+    setErro('')
+    const { data, error } = await supabase!.rpc('cancelar_agendamento', { p_token: token })
+    setOcupado(false)
+    const r = (data as { ok: boolean; motivo: string }[] | null)?.[0]
+    if (error || !r?.ok) {
+      setErro(
+        r?.motivo === 'ja_cancelado'
+          ? 'Esse agendamento já estava cancelado.'
+          : r?.motivo === 'ja_passou'
+            ? 'Esse horário já passou, não dá mais para cancelar por aqui.'
+            : 'Não consegui cancelar agora. Tente de novo ou chame no WhatsApp.',
+      )
+      return
+    }
+    setDados({ ...dados, status: 'cancelado' })
+    setSucesso('cancelado')
+    void aoMudar()
+  }
+
+  async function remarcar() {
+    if (ocupado || !dados || !hora) return
+    setOcupado(true)
+    setErro('')
+    const { data, error } = await supabase!.rpc('remarcar_agendamento', {
+      p_token: token,
+      p_inicio: hora.toISOString(),
+    })
+    setOcupado(false)
+    const r = (data as { ok: boolean; motivo: string; inicio: string; fim: string }[] | null)?.[0]
+    if (error || !r?.ok) {
+      setErro(
+        r?.motivo === 'horario_ocupado'
+          ? 'Esse horário acabou de ser ocupado. Escolha outro, por favor.'
+          : r?.motivo === 'ja_cancelado'
+            ? 'Esse agendamento foi cancelado, não dá para remarcar.'
+            : 'Não consegui remarcar agora. Tente de novo ou chame no WhatsApp.',
+      )
+      void aoMudar()
+      return
+    }
+    setDados({ ...dados, inicio: r.inicio, fim: r.fim })
+    setRemarcando(false)
+    setSucesso('remarcado')
+    void aoMudar()
+  }
+
+  return (
+    <main>
+      <section className="cartao centro">
+        <h2 className="titulo-passo">
+          <Lotus className="lotus-titulo" /> Seu agendamento
+        </h2>
+        <p className="seu-agendamento-resumo">
+          {dados.servico_nome}
+          <br />
+          {formatarDataHora(dados.inicio)} às {formatarHoraMensagem(new Date(dados.fim))}
+          <br />
+          {dados.cliente_nome}
+        </p>
+        {dados.status === 'cancelado' ? (
+          <p>Esse agendamento foi cancelado. Quer marcar outro horário?</p>
+        ) : jaPassou ? (
+          <p>Esse horário já passou. Quer marcar um novo?</p>
+        ) : (
+          <>
+            <p>Precisa mudar alguma coisa?</p>
+            <div className="seu-agendamento-acoes">
+              <button
+                className="botao"
+                onClick={() => {
+                  setRemarcando(!remarcando)
+                  setErro('')
+                }}
+                disabled={ocupado}
+              >
+                Remarcar
+              </button>
+              <button className="botao botao-cancelar-cliente" onClick={cancelar} disabled={ocupado}>
+                {ocupado ? 'Cancelando…' : 'Cancelar agendamento'}
+              </button>
+            </div>
+          </>
+        )}
+        {(dados.status === 'cancelado' || jaPassou) && (
+          <a className="botao" href="/">
+            Fazer um novo agendamento
+          </a>
+        )}
+        {erro && <p className="erro">{erro}</p>}
+      </section>
+
+      {remarcando && dados.status === 'confirmado' && !jaPassou && (
+        <>
+          <section className="cartao">
+            <h2 className="titulo-passo">
+              <Lotus className="lotus-titulo" /> Escolha o novo dia
+            </h2>
+            <div className="grade-dias">
+              {dias.map((d) => (
+                <button
+                  key={d.toISOString()}
+                  className={dia?.getTime() === d.getTime() ? 'dia selecionado' : 'dia'}
+                  onClick={() => {
+                    setDia(d)
+                    setHora(null)
+                  }}
+                >
+                  {formatarDia(d)}
+                </button>
+              ))}
+            </div>
+          </section>
+          {dia && (
+            <section className="cartao">
+              <h2 className="titulo-passo">
+                <Lotus className="lotus-titulo" /> Horários livres
+              </h2>
+              {livres.length === 0 ? (
+                <p>Nenhum horário livre nesse dia. Tente outro dia.</p>
+              ) : (
+                <div className="grade-horas">
+                  {livres.map((h) => (
+                    <button
+                      key={h.toISOString()}
+                      className={hora?.getTime() === h.getTime() ? 'hora selecionado' : 'hora'}
+                      onClick={() => setHora(h)}
+                    >
+                      {formatarHora(h)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {hora && (
+                <button className="botao" onClick={remarcar} disabled={ocupado}>
+                  {ocupado
+                    ? 'Remarcando…'
+                    : `Confirmar novo horário: ${formatarDataHora(hora.toISOString())}`}
+                </button>
+              )}
+            </section>
+          )}
+        </>
+      )}
+    </main>
+  )
+}
+
 // ------------------------------------------------------------------- admin
 
 type AbaAdmin = 'agenda' | 'folgas' | 'servicos' | 'ajustes'
@@ -492,6 +809,39 @@ function linkWhatsCliente(whatsapp: string): string {
   const digitos = whatsapp.replace(/\D/g, '')
   const numero = digitos.length <= 11 ? `55${digitos}` : digitos
   return `https://wa.me/${numero}`
+}
+
+// Data (AAAA-MM-DD) no fuso de São Paulo, para achar quem é "amanhã"
+// mesmo se o aparelho da Elisangela estiver em outro fuso.
+function dataSaoPaulo(d: Date): string {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d)
+}
+
+function amanhaSaoPaulo(): string {
+  const [ano, mes, dia] = dataSaoPaulo(new Date()).split('-').map(Number)
+  const d = new Date(Date.UTC(ano, mes - 1, dia + 1))
+  return d.toISOString().slice(0, 10)
+}
+
+function linkLembrete(a: Agendamento, servicoNome: string): string {
+  const inicio = new Date(a.inicio)
+  const diaSemana = inicio.toLocaleDateString('pt-BR', { weekday: 'long' })
+  const diaMes = inicio.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })
+  const quando =
+    dataSaoPaulo(inicio) === amanhaSaoPaulo()
+      ? `amanhã (${diaSemana}, ${diaMes})`
+      : `${diaSemana}, ${diaMes}`
+  const linhas = [
+    `Oi, ${a.cliente_nome}! Passando pra lembrar do seu horário ${quando} às ${formatarHoraMensagem(inicio)} — ${servicoNome} na Elisbella.`,
+  ]
+  if (a.token) linhas.push(`Se precisar cancelar ou remarcar: ${linkAgendamento(a.token)}`)
+  linhas.push('Te espero!')
+  return `${linkWhatsCliente(a.cliente_whatsapp)}?text=${encodeURIComponent(linhas.join('\n'))}`
 }
 
 function Admin({
@@ -525,6 +875,7 @@ function Admin({
   const [erroServico, setErroServico] = useState('')
   const [avisoServico, setAvisoServico] = useState('')
   const [adicionandoServico, setAdicionandoServico] = useState(false)
+  const [linkCopiado, setLinkCopiado] = useState('')
 
   const carregarAdmin = useCallback(async () => {
     if (!supabase) return
@@ -785,6 +1136,18 @@ function Admin({
   }
 
   const confirmados = agenda.filter((a) => a.status === 'confirmado')
+  const deAmanha = confirmados.filter((a) => dataSaoPaulo(new Date(a.inicio)) === amanhaSaoPaulo())
+
+  async function copiarLink(a: Agendamento) {
+    if (!a.token) return
+    try {
+      await navigator.clipboard.writeText(linkAgendamento(a.token))
+      setLinkCopiado(a.id)
+      window.setTimeout(() => setLinkCopiado(''), 2500)
+    } catch {
+      window.prompt('Copie o link da cliente:', linkAgendamento(a.token))
+    }
+  }
   const porDia: { dia: string; itens: Agendamento[] }[] = []
   for (const a of confirmados) {
     const d = new Date(a.inicio)
@@ -820,6 +1183,35 @@ function Admin({
 
       {aba === 'agenda' && (
         <section>
+          <div className="admin-cartao admin-lembretes">
+            <h3 className="admin-secao-titulo">Lembrar clientes de amanhã</h3>
+            {deAmanha.length === 0 ? (
+              <p className="dica">Ninguém agendado para amanhã. Nada para lembrar hoje.</p>
+            ) : (
+              <>
+                <p className="dica">
+                  Toque em “Enviar lembrete” para abrir o WhatsApp de cada cliente com a
+                  mensagem pronta — é só apertar enviar.
+                </p>
+                {deAmanha.map((a) => (
+                  <div key={a.id} className="admin-lembrete-linha">
+                    <span>
+                      <strong>{formatarHoraCurta(a.inicio)}</strong> · {a.cliente_nome} ·{' '}
+                      {nomeServico(a.servico_id)}
+                    </span>
+                    <a
+                      className="botao-rosa-claro"
+                      href={linkLembrete(a, nomeServico(a.servico_id))}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <IconeWhats className="icone-linha" /> Enviar lembrete
+                    </a>
+                  </div>
+                ))}
+              </>
+            )}
+          </div>
           {porDia.length === 0 && (
             <div className="admin-cartao admin-vazio">
               <Lotus className="lotus-vazio" />
@@ -860,6 +1252,21 @@ function Admin({
                     <button className="botao-contorno-rosa" onClick={() => cancelar(a.id)}>
                       <IconeCalendario className="icone-linha" /> Cancelar agendamento
                     </button>
+                    <a
+                      className="botao-contorno-rosa"
+                      href={linkLembrete(a, nomeServico(a.servico_id))}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      <IconeWhats className="icone-linha" /> Enviar lembrete
+                    </a>
+                    {a.token && (
+                      <button className="botao-contorno-rosa" onClick={() => copiarLink(a)}>
+                        {linkCopiado === a.id
+                          ? 'Link copiado!'
+                          : 'Copiar link de cancelar/remarcar'}
+                      </button>
+                    )}
                   </div>
                 </article>
               ))}
