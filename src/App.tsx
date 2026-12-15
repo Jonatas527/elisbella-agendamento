@@ -465,6 +465,13 @@ function Admin({
   const [folgaInicio, setFolgaInicio] = useState('')
   const [folgaFim, setFolgaFim] = useState('')
   const [folgaMotivo, setFolgaMotivo] = useState('')
+  const [novoNome, setNovoNome] = useState('')
+  const [novoPreco, setNovoPreco] = useState('')
+  const [novaDuracao, setNovaDuracao] = useState('60')
+  const [novoAtivo, setNovoAtivo] = useState(true)
+  const [erroServico, setErroServico] = useState('')
+  const [avisoServico, setAvisoServico] = useState('')
+  const [adicionandoServico, setAdicionandoServico] = useState(false)
 
   const carregarAdmin = useCallback(async () => {
     if (!supabase) return
@@ -628,6 +635,81 @@ function Admin({
       .from('servicos')
       .update({ preco: s.preco, duracao_min: s.duracao_min, ativo: s.ativo })
       .eq('id', s.id)
+    aoMudar()
+  }
+
+  async function adicionarServico() {
+    const nome = novoNome.trim()
+    const duracao = Number(novaDuracao)
+    const preco = novoPreco.trim() === '' ? null : Number(novoPreco.replace(',', '.'))
+    setAvisoServico('')
+    if (!nome) {
+      setErroServico('Escreva o nome do serviço para adicionar.')
+      return
+    }
+    if (todosServicos.some((s) => s.nome.trim().toLowerCase() === nome.toLowerCase())) {
+      setErroServico('Já existe um serviço com esse nome.')
+      return
+    }
+    if (!Number.isFinite(duracao) || duracao <= 0) {
+      setErroServico('A duração precisa ser maior que zero, em minutos.')
+      return
+    }
+    if (preco !== null && (!Number.isFinite(preco) || preco < 0)) {
+      setErroServico('O preço não pode ser negativo. Deixe vazio para aparecer “consultar”.')
+      return
+    }
+    setErroServico('')
+    setAdicionandoServico(true)
+    const ordem = todosServicos.reduce((max, s) => Math.max(max, s.ordem), 0) + 1
+    const { data, error } = await supabase!
+      .from('servicos')
+      .insert({
+        nome,
+        preco,
+        duracao_min: Math.round(duracao),
+        ativo: novoAtivo,
+        ordem,
+      })
+      .select()
+      .single()
+    setAdicionandoServico(false)
+    if (error) {
+      setErroServico(
+        error.code === '23505'
+          ? 'Já existe um serviço com esse nome.'
+          : 'Não consegui adicionar agora. Confira sua internet e tente de novo.',
+      )
+      return
+    }
+    if (data) {
+      setTodosServicos([...todosServicos, data as Servico].sort((a, b) => a.ordem - b.ordem))
+    } else {
+      await carregarAdmin()
+    }
+    setNovoNome('')
+    setNovoPreco('')
+    setNovaDuracao('60')
+    setNovoAtivo(true)
+    setAvisoServico(`Serviço “${nome}” adicionado 🌸`)
+    aoMudar()
+  }
+
+  async function excluirServico(s: Servico) {
+    if (!window.confirm(`Excluir o serviço “${s.nome}”? Essa ação não tem volta.`)) return
+    setAvisoServico('')
+    const { error } = await supabase!.from('servicos').delete().eq('id', s.id)
+    if (error) {
+      setErroServico(
+        error.code === '23503'
+          ? `Não dá para excluir “${s.nome}” porque já tem agendamento nele. Desmarque “ativo” e salve para esconder do site.`
+          : 'Não consegui excluir agora. Confira sua internet e tente de novo.',
+      )
+      return
+    }
+    setErroServico('')
+    setTodosServicos(todosServicos.filter((x) => x.id !== s.id))
+    setAvisoServico(`Serviço “${s.nome}” excluído.`)
     aoMudar()
   }
 
@@ -821,8 +903,70 @@ function Admin({
               <button className="botao-pequeno" onClick={() => salvarServico(todosServicos[i])}>
                 Salvar
               </button>
+              <button
+                className="botao-pequeno botao-excluir"
+                onClick={() => excluirServico(s)}
+                aria-label={`Excluir ${s.nome}`}
+              >
+                Excluir
+              </button>
             </div>
           ))}
+
+          <div className="novo-servico">
+            <h4 className="novo-servico-titulo">Adicionar serviço</h4>
+            <div className="novo-servico-campos">
+              <label className="novo-servico-nome">
+                Nome do serviço
+                <input
+                  value={novoNome}
+                  onChange={(e) => setNovoNome(e.target.value)}
+                  placeholder="Ex.: Esmaltação em gel"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') void adicionarServico()
+                  }}
+                />
+              </label>
+              <label>
+                Preço (R$, opcional)
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="consultar"
+                  value={novoPreco}
+                  onChange={(e) => setNovoPreco(e.target.value)}
+                />
+              </label>
+              <label>
+                Duração (minutos)
+                <input
+                  type="number"
+                  min="15"
+                  step="15"
+                  value={novaDuracao}
+                  onChange={(e) => setNovaDuracao(e.target.value)}
+                />
+              </label>
+              <label className="checkbox novo-servico-ativo">
+                <input
+                  type="checkbox"
+                  checked={novoAtivo}
+                  onChange={(e) => setNovoAtivo(e.target.checked)}
+                />
+                ativo
+              </label>
+            </div>
+            {erroServico && <p className="erro">{erroServico}</p>}
+            {avisoServico && <p className="aviso">{avisoServico}</p>}
+            <button
+              className="botao botao-rosa"
+              onClick={adicionarServico}
+              disabled={adicionandoServico}
+            >
+              {adicionandoServico ? 'Adicionando…' : 'Adicionar serviço'}
+            </button>
+          </div>
         </section>
       )}
 

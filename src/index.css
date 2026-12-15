@@ -438,7 +438,7 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
   padding: 12px 0; border-bottom: 1px solid rgba(229, 138, 165, 0.3);
 }
 .linha-servico-admin {
-  display: grid; grid-template-columns: 1fr 110px 80px auto auto; gap: 10px;
+  display: grid; grid-template-columns: 1fr 110px 80px auto auto auto; gap: 10px;
   align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(229, 138, 165, 0.3);
 }
 .linha-servico-admin input { margin-top: 0; padding: 9px; }
@@ -450,6 +450,18 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
 .admin-cartao .botao-pequeno:hover { border-color: var(--rosa-claro); color: #ffffff; }
 .checkbox { display: flex; align-items: center; gap: 4px; margin: 0; font-weight: 400; }
 .checkbox input { width: auto; }
+.admin-cartao .botao-excluir { background: transparent; border-color: rgba(229, 138, 165, 0.35); color: #e9b7c6; }
+.admin-cartao .botao-excluir:hover { border-color: #ef87a8; color: #ffffff; background: rgba(194, 75, 109, 0.25); }
+.novo-servico { margin-top: 24px; padding-top: 22px; border-top: 1px solid rgba(229, 138, 165, 0.35); }
+.novo-servico-titulo { margin: 0 0 14px; font-size: 1.25rem; color: var(--creme); }
+.novo-servico-campos {
+  display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 12px;
+  align-items: end; margin-bottom: 16px;
+}
+.novo-servico-campos label { margin: 0; }
+.novo-servico-ativo { padding-bottom: 12px; }
+.admin-cartao .erro { color: #ffc9d6; }
+.aviso { color: #f8cdd9; font-weight: 700; }
 
 /* ------------------------------------------------------------------- rodapé */
 
@@ -534,6 +546,8 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
   .lotus-esquerda { left: -190px; }
   .lotus-direita { right: -190px; }
   .linha-servico-admin { grid-template-columns: 1fr 84px 68px; }
+  .novo-servico-campos { grid-template-columns: 1fr 1fr; }
+  .novo-servico-nome { grid-column: 1 / -1; }
   .admin-barra { padding: 12px 18px; margin-bottom: 22px; border-radius: 18px; }
   .lotus-barra { width: 40px; }
   .admin-barra-nome { font-size: 1.65rem; }
