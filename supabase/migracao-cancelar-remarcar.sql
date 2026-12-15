@@ -38,9 +38,9 @@ begin
     raise exception 'dados_invalidos';
   end if;
   return query
-    insert into public.agendamentos (servico_id, cliente_nome, cliente_whatsapp, inicio, fim)
+    insert into public.agendamentos as a (servico_id, cliente_nome, cliente_whatsapp, inicio, fim)
     values (p_servico_id, trim(p_nome), trim(p_whatsapp), p_inicio, p_fim)
-    returning agendamentos.id, agendamentos.token;
+    returning a.id, a.token;
 end;
 $$;
 
