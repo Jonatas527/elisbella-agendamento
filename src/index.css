@@ -20,6 +20,7 @@
 
 html {
   color-scheme: light;
+  overflow-x: hidden;
   min-height: 100%;
   background: linear-gradient(180deg, var(--fundo-topo) 0%, var(--fundo-meio) 50%, var(--fundo-baixo) 100%);
 }
@@ -172,7 +173,8 @@ h1, h2, h3, .topo-marca, .rodape-marca {
   border: 1px solid var(--borda);
   border-radius: 16px;
   padding: 12px 16px;
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
   margin: 0 0 22px;
 }
 
@@ -192,7 +194,7 @@ h1, h2, h3, .topo-marca, .rodape-marca {
   transform: translateY(-1px);
 }
 .servico:active { transform: translateY(0); }
-.servico-nome { flex: 1; font-weight: 700; font-size: 1.02rem; }
+.servico-nome { flex: 1; min-width: 0; overflow-wrap: break-word; font-weight: 700; font-size: 1.02rem; }
 .servico-duracao {
   display: inline-flex; align-items: center; gap: 6px;
   color: var(--rosa); font-weight: 700; white-space: nowrap;
@@ -211,7 +213,7 @@ h1, h2, h3, .topo-marca, .rodape-marca {
 
 .grade-dias, .grade-horas { display: flex; flex-wrap: wrap; gap: 8px; }
 .dia, .hora {
-  padding: 10px 15px; border: 1px solid var(--borda); border-radius: 999px;
+  padding: 10px 15px; min-height: 44px; border: 1px solid var(--borda); border-radius: 999px;
   background: var(--branco); color: var(--texto); font: inherit; font-weight: 600; cursor: pointer;
   text-transform: capitalize;
   box-shadow: 0 2px 8px rgba(94, 36, 56, 0.07);
@@ -239,7 +241,7 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
 .botao:disabled { opacity: 0.6; }
 .botao-whats { background: #1faa55; box-shadow: 0 8px 20px rgba(31, 170, 85, 0.25); }
 .botao-pequeno {
-  padding: 8px 12px; border: 1px solid var(--borda); border-radius: 10px;
+  padding: 10px 14px; min-height: 44px; border: 1px solid var(--borda); border-radius: 10px;
   background: var(--branco); color: var(--texto); font: inherit; cursor: pointer; white-space: nowrap;
 }
 .botao-pequeno:hover { border-color: var(--rosa); color: var(--rosa); }
@@ -252,10 +254,11 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
   padding: 10px 12px;
   font-weight: 600;
 }
-.dica { font-size: 0.9rem; opacity: 0.8; }
+.dica { font-size: 0.95rem; line-height: 1.5; opacity: 0.85; }
 .link-discreto {
   background: none; border: 0; color: var(--rosa); font: inherit; font-weight: 700;
-  cursor: pointer; text-decoration: underline; padding: 8px;
+  cursor: pointer; text-decoration: underline; padding: 12px 16px;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
 }
 
 /* -------------------------------------------------------- área da Elisangela */
@@ -283,7 +286,7 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
 .admin-barra-acoes { display: flex; align-items: center; gap: 22px; }
 .admin-inicio {
   display: inline-flex; align-items: center; gap: 8px;
-  background: none; border: 0; padding: 6px 2px;
+  background: none; border: 0; padding: 12px 6px; min-height: 44px;
   color: #f3c3d2; font: inherit; font-size: 1.02rem; font-weight: 600; cursor: pointer;
 }
 .admin-inicio:hover { color: #ffffff; }
@@ -297,7 +300,8 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
 }
 
 .admin-voltar {
-  background: none; border: 0; padding: 4px 2px; margin: 0 0 14px;
+  background: none; border: 0; padding: 12px 8px; margin: 0 0 8px; min-height: 44px;
+  display: inline-flex; align-items: center;
   color: #f08bab; font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer;
 }
 .admin-voltar:hover { color: #ffffff; }
@@ -541,7 +545,7 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
   .servico { padding: 14px 16px; gap: 12px; }
   .servico-preco { min-width: 0; }
   .rodape { padding: 26px 16px 22px; border-radius: 22px; }
-  .rodape-linha { font-size: 0.9rem; }
+  .rodape-linha { font-size: 0.95rem; line-height: 1.5; }
   .lotus-fundo { opacity: 0.55; }
   .lotus-esquerda { left: -190px; }
   .lotus-direita { right: -190px; }
@@ -568,4 +572,39 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
   .admin-agendamento-acoes { flex-direction: column; }
   .botao-rosa-claro, .botao-contorno-rosa { justify-content: center; width: 100%; }
   .admin-cartao { padding: 22px 18px; border-radius: 18px; }
+}
+
+/* -------------------------------------------------- celular estreito (390px) */
+
+@media (max-width: 480px) {
+  .pagina { padding: 14px 12px 22px; }
+  .topo { padding: 24px 14px 20px; }
+  .topo-marca { font-size: 2.45rem; }
+  .topo-slogan { font-size: 1.02rem; }
+  .topo-texto { font-size: 0.95rem; }
+  .cartao { padding: 18px 14px 20px; }
+  .titulo-passo { font-size: 1.08rem; }
+  .servico { gap: 10px; padding: 14px 14px; }
+  .servico-nome { font-size: 0.98rem; line-height: 1.35; }
+  .servico-duracao, .servico-preco { flex: none; font-size: 0.95rem; }
+  .servico-preco { min-width: 0; }
+  .rodape { padding: 24px 14px 18px; }
+  .rodape-marca { font-size: 1.85rem; }
+  .rodape-linha { display: block; text-align: center; }
+  .icone-rodape { display: inline-block; vertical-align: -3px; margin-right: 6px; }
+  .rodape-whats { padding: 13px 22px; font-size: 1rem; max-width: 100%; }
+  .admin-barra { padding: 10px 14px; gap: 10px; }
+  .admin-barra-marca { gap: 10px; min-width: 0; }
+  .lotus-barra { width: 34px; }
+  .admin-barra-nome { font-size: 1.45rem; }
+  .admin-barra-acoes { gap: 8px; flex: none; }
+  .admin-inicio { font-size: 0.98rem; padding: 10px 4px; }
+  .admin-avatar { width: 38px; height: 38px; }
+  .admin-titulo { font-size: 1.95rem; gap: 10px; overflow-wrap: break-word; }
+  .lotus-admin-titulo { width: 44px; }
+  .admin-aba { padding: 12px 18px; min-height: 48px; }
+  .admin-cartao { padding: 20px 16px; }
+  .admin-secao-titulo { font-size: 1.45rem; }
+  .linha-servico-admin { grid-template-columns: 1fr 76px 62px; gap: 8px; }
+  input { font-size: 1rem; }
 }

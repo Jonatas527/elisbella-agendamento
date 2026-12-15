@@ -178,7 +178,7 @@ export default function App() {
           <span />
         </div>
         <p className="topo-texto">
-          Escolha o serviço, o dia e o horário livre. A confirmação chega
+          Escolha o serviço, o dia e o horário livre. A confirmação chega{' '}
           <br />
           no WhatsApp da Elisangela.
         </p>
