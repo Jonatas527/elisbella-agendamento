@@ -91,6 +91,20 @@ function Lotus({ className = '' }: { className?: string }) {
   )
 }
 
+function CabecalhoPasso({ titulo, subtitulo }: { titulo: string; subtitulo?: string }) {
+  return (
+    <div className="cabecalho-passo">
+      <h2 className="titulo-passo">{titulo}</h2>
+      {subtitulo && <p className="subtitulo-passo">{subtitulo}</p>}
+      <div className="divisor-lotus divisor-passo" aria-hidden="true">
+        <span />
+        <Lotus className="lotus-divisor lotus-divisor-passo" />
+        <span />
+      </div>
+    </div>
+  )
+}
+
 function IconeRelogio({ className = '' }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -529,7 +543,7 @@ function Agendar({
   return (
     <main>
       <section className="cartao">
-        <h2 className="titulo-passo"><Lotus className="lotus-titulo" /> 1. Escolha o serviço</h2>
+        <CabecalhoPasso titulo="1. Escolha o serviço" subtitulo="Selecione o serviço que você quer fazer." />
         <div className="lista-servicos">
           {servicos.map((s) => (
             <button
@@ -554,7 +568,7 @@ function Agendar({
 
       {servico && (
         <section className="cartao">
-          <h2 className="titulo-passo"><Lotus className="lotus-titulo" /> 2. Escolha o dia</h2>
+          <CabecalhoPasso titulo="2. Escolha o dia" subtitulo="Selecione a data desejada para seu agendamento." />
           <SeletorDias
             dias={dias}
             dia={dia}
@@ -571,7 +585,7 @@ function Agendar({
 
       {servico && dia && (
         <section className="cartao">
-          <h2 className="titulo-passo"><Lotus className="lotus-titulo" /> 3. Horários livres</h2>
+          <CabecalhoPasso titulo="3. Horários livres" subtitulo="Escolha o melhor horário para você." />
           {livres.length === 0 ? (
             <p>Nenhum horário livre nesse dia para esse serviço. Tente outro dia.</p>
           ) : (
@@ -592,7 +606,7 @@ function Agendar({
 
       {servico && hora && (
         <section className="cartao">
-          <h2 className="titulo-passo"><Lotus className="lotus-titulo" /> 4. Seus dados</h2>
+          <CabecalhoPasso titulo="4. Seus dados" subtitulo="Confira o resumo e deixe seu nome e WhatsApp." />
           <p>
             {servico.nome} · {formatarDataHora(hora.toISOString())} ·{' '}
             {formatarPreco(servico.preco)}
@@ -808,9 +822,7 @@ function PaginaAgendamento({
   return (
     <main>
       <section className="cartao centro">
-        <h2 className="titulo-passo">
-          <Lotus className="lotus-titulo" /> Seu agendamento
-        </h2>
+        <CabecalhoPasso titulo="Seu agendamento" subtitulo="Confira os detalhes do seu horário." />
         <p className="seu-agendamento-resumo">
           {dados.servico_nome}
           <br />
@@ -872,9 +884,7 @@ function PaginaAgendamento({
       {remarcando && dados.status === 'confirmado' && !jaPassou && (
         <>
           <section className="cartao">
-            <h2 className="titulo-passo">
-              <Lotus className="lotus-titulo" /> Escolha o novo dia
-            </h2>
+            <CabecalhoPasso titulo="Escolha o novo dia" subtitulo="Selecione a nova data do seu agendamento." />
             <SeletorDias
               dias={dias}
               dia={dia}
@@ -889,9 +899,7 @@ function PaginaAgendamento({
           </section>
           {dia && (
             <section className="cartao">
-              <h2 className="titulo-passo">
-                <Lotus className="lotus-titulo" /> Horários livres
-              </h2>
+              <CabecalhoPasso titulo="Horários livres" subtitulo="Escolha o novo horário para você." />
               {livres.length === 0 ? (
                 <p>Nenhum horário livre nesse dia. Tente outro dia.</p>
               ) : (

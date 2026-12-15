@@ -149,15 +149,37 @@ h1, h2, h3, .topo-marca, .rodape-marca {
 }
 .cartao h2 { margin-top: 0; font-size: 1.45rem; color: var(--ameixa); }
 .cartao h3 { font-size: 1.25rem; color: var(--ameixa); margin: 26px 0 8px; }
+.cabecalho-passo { margin-bottom: 18px; }
 .titulo-passo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   font-family: 'Nunito Sans', system-ui, sans-serif;
-  font-size: 1.18rem;
+  font-size: 1.35rem;
   font-weight: 800;
-  margin-bottom: 16px;
+  margin: 0;
+  color: #241a3d;
 }
+.subtitulo-passo {
+  margin: 6px 0 0;
+  font-size: 1rem;
+  line-height: 1.45;
+  color: #5b5570;
+}
+.divisor-passo {
+  max-width: none;
+  margin: 10px 0 0;
+  gap: 12px;
+}
+.divisor-passo span {
+  background: linear-gradient(90deg, rgba(229, 138, 165, 0.25), rgba(229, 138, 165, 0.85));
+}
+.divisor-passo span:last-child {
+  background: linear-gradient(90deg, rgba(229, 138, 165, 0.85), rgba(229, 138, 165, 0.25));
+}
+.lotus-divisor-passo {
+  width: 42px;
+  stroke: var(--rosa);
+  stroke-width: 3.5;
+}
+.centro .titulo-passo, .centro .subtitulo-passo { text-align: center; }
 .lotus-titulo {
   width: 34px;
   flex: none;
@@ -665,7 +687,9 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
   .topo-slogan { font-size: 1.02rem; }
   .topo-texto { font-size: 0.95rem; }
   .cartao { padding: 18px 14px 20px; }
-  .titulo-passo { font-size: 1.08rem; }
+  .titulo-passo { font-size: 1.22rem; }
+  .subtitulo-passo { font-size: 0.96rem; }
+  .lotus-divisor-passo { width: 38px; }
   .servico { gap: 10px; padding: 14px 14px; }
   .servico-nome { font-size: 0.98rem; line-height: 1.35; }
   .servico-duracao, .servico-preco { flex: none; font-size: 0.95rem; }
