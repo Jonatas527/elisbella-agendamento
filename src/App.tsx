@@ -28,6 +28,53 @@ function linkAgendamento(token: string): string {
   return `${window.location.origin}/?agendamento=${token}`
 }
 
+// Confirmação dentro da própria página (sem window.confirm nativo).
+function ConfirmacaoInline({
+  texto,
+  rotuloConfirmar,
+  aoConfirmar,
+  aoVoltar,
+  ocupado = false,
+  rotuloOcupado,
+  escura = false,
+}: {
+  texto: string
+  rotuloConfirmar: string
+  aoConfirmar: () => void
+  aoVoltar: () => void
+  ocupado?: boolean
+  rotuloOcupado?: string
+  escura?: boolean
+}) {
+  return (
+    <div
+      className={escura ? 'confirmacao-inline confirmacao-inline-escura' : 'confirmacao-inline'}
+      role="alertdialog"
+      aria-label={texto}
+    >
+      <p className="confirmacao-inline-texto">{texto}</p>
+      <div className="confirmacao-inline-acoes">
+        <button
+          type="button"
+          className="confirmacao-inline-sim"
+          onClick={aoConfirmar}
+          disabled={ocupado}
+        >
+          {ocupado && rotuloOcupado ? rotuloOcupado : rotuloConfirmar}
+        </button>
+        <button
+          type="button"
+          className="confirmacao-inline-voltar"
+          onClick={aoVoltar}
+          disabled={ocupado}
+        >
+          Voltar
+        </button>
+      </div>
+    </div>
+  )
+}
+
 
 // ------------------------------------------------------------------- ícones
 
@@ -536,6 +583,7 @@ function PaginaAgendamento({
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   const [sucesso, setSucesso] = useState<'cancelado' | 'remarcado' | null>(null)
+  const [confirmandoCancelamento, setConfirmandoCancelamento] = useState(false)
 
   useEffect(() => {
     let ativo = true
@@ -638,7 +686,6 @@ function PaginaAgendamento({
 
   async function cancelar() {
     if (ocupado || !dados) return
-    if (!window.confirm('Cancelar esse agendamento? O horário será liberado.')) return
     setOcupado(true)
     setErro('')
     const { data, error } = await supabase!.rpc('cancelar_agendamento', { p_token: token })
@@ -706,21 +753,40 @@ function PaginaAgendamento({
         ) : (
           <>
             <p>Precisa mudar alguma coisa?</p>
-            <div className="seu-agendamento-acoes">
-              <button
-                className="botao"
-                onClick={() => {
-                  setRemarcando(!remarcando)
-                  setErro('')
-                }}
-                disabled={ocupado}
-              >
-                Remarcar
-              </button>
-              <button className="botao botao-cancelar-cliente" onClick={cancelar} disabled={ocupado}>
-                {ocupado ? 'Cancelando…' : 'Cancelar agendamento'}
-              </button>
-            </div>
+            {confirmandoCancelamento ? (
+              <ConfirmacaoInline
+                texto="Tem certeza que quer cancelar? O horário será liberado."
+                rotuloConfirmar="Sim, cancelar"
+                rotuloOcupado="Cancelando…"
+                ocupado={ocupado}
+                aoConfirmar={cancelar}
+                aoVoltar={() => setConfirmandoCancelamento(false)}
+              />
+            ) : (
+              <div className="seu-agendamento-acoes">
+                <button
+                  className="botao"
+                  onClick={() => {
+                    setRemarcando(!remarcando)
+                    setErro('')
+                  }}
+                  disabled={ocupado}
+                >
+                  Remarcar
+                </button>
+                <button
+                  className="botao botao-cancelar-cliente"
+                  onClick={() => {
+                    setConfirmandoCancelamento(true)
+                    setRemarcando(false)
+                    setErro('')
+                  }}
+                  disabled={ocupado}
+                >
+                  Cancelar agendamento
+                </button>
+              </div>
+            )}
           </>
         )}
         {(dados.status === 'cancelado' || jaPassou) && (
@@ -876,6 +942,10 @@ function Admin({
   const [avisoServico, setAvisoServico] = useState('')
   const [adicionandoServico, setAdicionandoServico] = useState(false)
   const [linkCopiado, setLinkCopiado] = useState('')
+  const [confirmandoCancelarId, setConfirmandoCancelarId] = useState('')
+  const [confirmandoExcluirId, setConfirmandoExcluirId] = useState('')
+  const [confirmandoRemoverFolgaId, setConfirmandoRemoverFolgaId] = useState('')
+  const [linkParaCopiar, setLinkParaCopiar] = useState<{ id: string; url: string } | null>(null)
 
   const carregarAdmin = useCallback(async () => {
     if (!supabase) return
@@ -1010,6 +1080,7 @@ function Admin({
 
   async function cancelar(id: string) {
     await supabase!.from('agendamentos').update({ status: 'cancelado' }).eq('id', id)
+    setConfirmandoCancelarId('')
     await carregarAdmin()
     aoMudar()
   }
@@ -1030,6 +1101,7 @@ function Admin({
 
   async function removerFolga(id: string) {
     await supabase!.from('bloqueios').delete().eq('id', id)
+    setConfirmandoRemoverFolgaId('')
     await carregarAdmin()
     aoMudar()
   }
@@ -1100,7 +1172,7 @@ function Admin({
   }
 
   async function excluirServico(s: Servico) {
-    if (!window.confirm(`Excluir o serviço “${s.nome}”? Essa ação não tem volta.`)) return
+    setConfirmandoExcluirId('')
     setAvisoServico('')
     const { error } = await supabase!.from('servicos').delete().eq('id', s.id)
     if (error) {
@@ -1142,10 +1214,12 @@ function Admin({
     if (!a.token) return
     try {
       await navigator.clipboard.writeText(linkAgendamento(a.token))
+      setLinkParaCopiar(null)
       setLinkCopiado(a.id)
       window.setTimeout(() => setLinkCopiado(''), 2500)
     } catch {
-      window.prompt('Copie o link da cliente:', linkAgendamento(a.token))
+      // Sem window.prompt nativo: mostra o link num campo inline para copiar.
+      setLinkParaCopiar({ id: a.id, url: linkAgendamento(a.token) })
     }
   }
   const porDia: { dia: string; itens: Agendamento[] }[] = []
@@ -1249,7 +1323,10 @@ function Admin({
                     >
                       <IconeWhats className="icone-linha" /> WhatsApp da cliente
                     </a>
-                    <button className="botao-contorno-rosa" onClick={() => cancelar(a.id)}>
+                    <button
+                      className="botao-contorno-rosa"
+                      onClick={() => setConfirmandoCancelarId(a.id)}
+                    >
                       <IconeCalendario className="icone-linha" /> Cancelar agendamento
                     </button>
                     <a
@@ -1268,6 +1345,36 @@ function Admin({
                       </button>
                     )}
                   </div>
+                  {confirmandoCancelarId === a.id && (
+                    <ConfirmacaoInline
+                      escura
+                      texto={`Tem certeza que quer cancelar o agendamento de ${a.cliente_nome}? O horário será liberado.`}
+                      rotuloConfirmar="Sim, cancelar"
+                      aoConfirmar={() => cancelar(a.id)}
+                      aoVoltar={() => setConfirmandoCancelarId('')}
+                    />
+                  )}
+                  {linkParaCopiar?.id === a.id && (
+                    <div className="confirmacao-inline confirmacao-inline-escura">
+                      <p className="confirmacao-inline-texto">Copie o link da cliente:</p>
+                      <input
+                        className="link-para-copiar"
+                        readOnly
+                        value={linkParaCopiar.url}
+                        onFocus={(e) => e.target.select()}
+                        aria-label="Link de cancelar/remarcar da cliente"
+                      />
+                      <div className="confirmacao-inline-acoes">
+                        <button
+                          type="button"
+                          className="confirmacao-inline-voltar"
+                          onClick={() => setLinkParaCopiar(null)}
+                        >
+                          Fechar
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </article>
               ))}
             </div>
@@ -1280,14 +1387,28 @@ function Admin({
           <h3 className="admin-secao-titulo">Folgas e bloqueios</h3>
           {bloqueios.length === 0 && <p className="dica">Nenhum período bloqueado.</p>}
           {bloqueios.map((b) => (
-            <div key={b.id} className="linha-agenda">
-              <div>
-                {formatarDataHora(b.inicio)} até {formatarDataHora(b.fim)}
-                {b.motivo ? ` · ${b.motivo}` : ''}
+            <div key={b.id}>
+              <div className="linha-agenda">
+                <div>
+                  {formatarDataHora(b.inicio)} até {formatarDataHora(b.fim)}
+                  {b.motivo ? ` · ${b.motivo}` : ''}
+                </div>
+                <button
+                  className="botao-pequeno"
+                  onClick={() => setConfirmandoRemoverFolgaId(b.id)}
+                >
+                  Remover
+                </button>
               </div>
-              <button className="botao-pequeno" onClick={() => removerFolga(b.id)}>
-                Remover
-              </button>
+              {confirmandoRemoverFolgaId === b.id && (
+                <ConfirmacaoInline
+                  escura
+                  texto="Tem certeza que quer remover esse bloqueio? O período volta a ficar livre para agendamento."
+                  rotuloConfirmar="Sim, remover"
+                  aoConfirmar={() => removerFolga(b.id)}
+                  aoVoltar={() => setConfirmandoRemoverFolgaId('')}
+                />
+              )}
             </div>
           ))}
           <label>
@@ -1321,7 +1442,8 @@ function Admin({
           <h3 className="admin-secao-titulo">Serviços, preços e durações</h3>
           <p className="dica">Preço vazio aparece como “consultar”. Duração em minutos.</p>
           {todosServicos.map((s, i) => (
-            <div key={s.id} className="linha-servico-admin">
+            <div key={s.id}>
+            <div className="linha-servico-admin">
               <span>{s.nome}</span>
               <input
                 aria-label={`Preço de ${s.nome}`}
@@ -1365,11 +1487,21 @@ function Admin({
               </button>
               <button
                 className="botao-pequeno botao-excluir"
-                onClick={() => excluirServico(s)}
+                onClick={() => setConfirmandoExcluirId(s.id)}
                 aria-label={`Excluir ${s.nome}`}
               >
                 Excluir
               </button>
+            </div>
+            {confirmandoExcluirId === s.id && (
+              <ConfirmacaoInline
+                escura
+                texto={`Tem certeza que quer excluir o serviço “${s.nome}”? Essa ação não tem volta.`}
+                rotuloConfirmar="Sim, excluir"
+                aoConfirmar={() => excluirServico(s)}
+                aoVoltar={() => setConfirmandoExcluirId('')}
+              />
+            )}
             </div>
           ))}
 

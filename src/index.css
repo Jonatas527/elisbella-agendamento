@@ -638,3 +638,38 @@ input:focus { outline: 2px solid var(--rosa); outline-offset: 1px; border-color:
 }
 .admin-agendamento-acoes { flex-wrap: wrap; }
 a.botao-contorno-rosa { text-decoration: none; }
+
+/* Confirmação inline (substitui window.confirm/alert/prompt nativos) */
+.confirmacao-inline {
+  margin-top: 14px; padding: 16px; text-align: center;
+  background: rgba(194, 75, 109, 0.08);
+  border: 1.5px solid var(--rosa-claro); border-radius: 16px;
+}
+.confirmacao-inline-texto { margin: 0 0 12px; font-weight: 700; color: var(--ameixa); }
+.confirmacao-inline-acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.confirmacao-inline-sim, .confirmacao-inline-voltar {
+  flex: 1 1 160px; max-width: 260px; min-height: 48px; padding: 12px 20px;
+  border-radius: 999px; font: inherit; font-weight: 800; cursor: pointer;
+}
+.confirmacao-inline-sim {
+  border: 0; color: var(--creme);
+  background: linear-gradient(135deg, var(--ameixa), var(--rosa));
+  box-shadow: 0 8px 20px rgba(194, 75, 109, 0.28);
+}
+.confirmacao-inline-voltar {
+  background: transparent; color: var(--rosa); border: 2px solid var(--rosa);
+}
+.confirmacao-inline-sim:disabled, .confirmacao-inline-voltar:disabled { opacity: 0.6; cursor: default; }
+.confirmacao-inline-escura {
+  background: rgba(74, 22, 38, 0.45);
+  border-color: rgba(229, 138, 165, 0.55);
+  text-align: left;
+}
+.confirmacao-inline-escura .confirmacao-inline-texto { color: var(--creme); }
+.confirmacao-inline-escura .confirmacao-inline-acoes { justify-content: flex-start; }
+.confirmacao-inline-escura .confirmacao-inline-sim {
+  background: linear-gradient(180deg, #f49db8 0%, #ef87a8 100%); color: #4a1626;
+  box-shadow: 0 10px 24px rgba(194, 75, 109, 0.32);
+}
+.confirmacao-inline-escura .confirmacao-inline-voltar { color: #f8cdd9; border-color: var(--rosa-claro); }
+.link-para-copiar { margin: 0 0 12px; }
